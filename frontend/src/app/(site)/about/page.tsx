@@ -92,6 +92,47 @@ export default async function AboutPage() {
             <HighlightBox intro="Our teams deliver care, training and support that share a single purpose:" items={WHAT_WE_DO} />
           </section>
 
+          <section id="our-story" aria-labelledby="our-story-h" className="scroll-mt-32">
+            <div className="grid gap-8 rounded-3xl bg-brand-50 p-6 sm:grid-cols-[minmax(0,15rem)_1fr] sm:p-8">
+              <figure className="mx-auto w-full max-w-60 sm:max-w-none">
+                <Image
+                  src="/images/about/jonathan.jpg"
+                  alt="Jonathan, smiling, in a light blue shirt outdoors"
+                  width={800}
+                  height={1200}
+                  sizes="(min-width: 640px) 15rem, 60vw"
+                  className="aspect-[2/3] w-full rounded-2xl object-cover object-top shadow-sm"
+                />
+                <figcaption className="mt-2 text-center text-sm text-muted">Jonathan, whose journey inspired ChaseCare Services</figcaption>
+              </figure>
+              <div className="space-y-4">
+                <p className="text-sm font-semibold uppercase tracking-widest text-accent-600">Our story</p>
+                <h2 id="our-story-h" className="text-2xl font-bold text-brand-900 sm:text-3xl">
+                  The Heart Behind ChaseCare Services
+                </h2>
+                <p>
+                  ChaseCare Services was born from a deeply personal journey — caring for Jonathan, who has autism spectrum disorder.
+                  As Jonathan journeyed through childhood into adulthood, finding the right care, guidance and support became central
+                  to helping him develop independence, build essential life skills and reach his potential.
+                </p>
+                <p>
+                  The dedication and compassion of the carers who supported Jonathan showed us the profound difference that quality,
+                  person-centred care can make. His journey became the inspiration behind ChaseCare Services and our commitment to
+                  providing that same standard of care to others.
+                </p>
+                <p>
+                  We believe every individual deserves to be cared for, helped, assisted, supported and empowered — regardless of their
+                  health condition or disability. Our services are built around compassion, dignity, respect and a genuine
+                  understanding of each person&apos;s unique needs.
+                </p>
+                <p className="border-l-4 border-accent-500 pl-4 font-semibold text-brand-900">
+                  ChaseCare Services exists to make a difference in people&apos;s lives, just as the right care made a difference in
+                  Jonathan&apos;s.
+                </p>
+              </div>
+            </div>
+          </section>
+
           <section id="who-we-are-today" className="scroll-mt-32 space-y-5">
             <h2 className="text-2xl font-bold text-brand-900">Who we are today</h2>
             <p>
