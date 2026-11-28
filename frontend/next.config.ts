@@ -6,6 +6,8 @@ const storageHost = supabaseUrl ? new URL(supabaseUrl) : null;
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // A new value on every deployment: the care worker app uses it to offer "Update now".
+  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_DEPLOYMENT_ID ?? String(Date.now()) },
   // Staff upload photos (up to 10 MB) through server actions.
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   images: {

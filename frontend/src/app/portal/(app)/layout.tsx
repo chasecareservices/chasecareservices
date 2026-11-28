@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOutWorker } from "@/app/portal/actions";
 import { LogoMark } from "@/components/LogoMark";
+import { AppUpdates } from "@/components/portal/AppUpdates";
 import { PortalNav } from "@/components/portal/PortalNav";
 import { getSiteSettings } from "@/lib/content";
 import { phoneDigits } from "@/lib/format";
@@ -42,6 +43,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <p className="sr-only">Signed in as {worker.displayName}</p>
         {children}
       </main>
+      <AppUpdates />
       <PortalNav />
     </div>
   );
