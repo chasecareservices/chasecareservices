@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { bookVisit, cancelVisit } from "./actions";
 import { ActionForm } from "@/components/admin/ActionForm";
+import { VisitDatesPicker } from "@/components/admin/VisitDatesPicker";
 import { Card, Notice, PageHeader, adminInput } from "@/components/admin/ui";
 import { VisitStatus, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
 import { requirePermission } from "@/lib/admin/session";
@@ -62,7 +63,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   return (
     <>
       {saved === "cancelled" && <Notice>Visit cancelled. The care worker no longer sees it.</Notice>}
-      {saved && /^\d+$/.test(saved) && <Notice>{saved === "1" ? "Visit booked." : `${saved} weekly visits booked.`} The care worker sees them in their portal.
+      {saved && /^\d+$/.test(saved) && <Notice>{saved === "1" ? "Visit booked." : `${saved} visits booked.`} The care worker sees them in their portal.
           {team === "added" && " They've also been added to this client's care team, so they can see the care plan and send reports."}</Notice>}
       <PageHeader title="Visit schedule" intro="Book visits, see who is where, and spot visits with no report." />
 
@@ -243,10 +244,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                       ))}
                   </select>
                 </label>
-                <label className="block text-sm font-medium text-brand-900">
-                  Date
-                  <input type="date" name="shift_date" required min={today} defaultValue={today} className={adminInput} />
-                </label>
+                <VisitDatesPicker today={today} />
                 <div className="grid grid-cols-2 gap-2">
                   <label className="text-sm font-medium text-brand-900">
                     Start
@@ -257,16 +255,6 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                     <input type="time" name="end_time" required step={300} defaultValue="13:00" className={adminInput} />
                   </label>
                 </div>
-                <label className="block text-sm font-medium text-brand-900">
-                  Repeat every week for
-                  <select name="repeat_weeks" defaultValue="1" className={adminInput}>
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>
-                        {n === 1 ? "Just this once" : `${n} weeks`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <label className="block text-sm font-medium text-brand-900">
                   Note for the care worker (optional)
                   <input name="notes" maxLength={500} placeholder="e.g. After school — meet at the gate" className={adminInput} />
