@@ -1,25 +1,14 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { enrolByEmail } from "@/lib/admin/enrol";
 import { requirePermission } from "@/lib/admin/session";
-import { enrolledAlert } from "@/lib/email/alerts";
-import { getEmailCopy } from "@/lib/email/copy";
-import { sendEmail } from "@/lib/email/send";
-import { sendInvitation } from "@/lib/email/send-invite";
-import { createSecretClient } from "@/lib/supabase/server-auth";
 
 type Result = { error: string } | undefined;
 const UUID = /^[0-9a-f-]{36}$/;
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max) || null;
 const back = (id: string, saved: string, hash = "") => redirect(`/admin/learning/${id}?saved=${saved}${hash}`);
-
-async function siteOrigin() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
 
 export async function saveLearningSettings(formData: FormData): Promise<Result> {
   const staff = await requirePermission("academy.edit");
@@ -129,40 +118,10 @@ export async function enrolLearner(formData: FormData): Promise<Result> {
   if (!UUID.test(course)) return { error: "Something went wrong. Please reload the page." };
   if (!fullName || fullName.length < 2) return { error: "Enter their full name." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email address." };
-  const admin = createSecretClient();
-  if (!admin) return { error: "Enrolling isn't set up yet: the site's secret key is missing." };
-  const { data: c } = await staff.supabase.from("courses").select("id, title, online_enabled").eq("id", course).maybeSingle();
-  if (!c) return { error: "Course not found." };
-  if (!c.online_enabled) return { error: "Turn on online learning for this course first (Settings above)." };
-
-  const { data: existing } = await admin.rpc("find_user_id_by_email", { lookup: email });
-  let userId = typeof existing === "string" ? existing : null;
-  let invited = false;
-  if (!userId) {
-    const invite = await sendInvitation(admin, { email, fullName, kind: "learner", redirectTo: `${await siteOrigin()}/admin/set-password`, clientName: c.title });
-    if ("error" in invite) {
-      return { error: invite.error === "email-failed" ? "The invitation email couldn't be sent. Check Site settings → Email alerts → Send a test email." : "The invitation couldn't be sent. Please try again." };
-    }
-    userId = invite.userId;
-    invited = true;
-  }
-  const { data: roles } = await admin.from("user_roles").select("role_key").eq("user_id", userId);
-  if (!(roles ?? []).some((r) => ["learner", "worker", "professional"].includes(r.role_key))) {
-    const { error } = await admin.from("user_roles").insert({ user_id: userId, role_key: "learner" });
-    if (error) return { error: "The Learner role couldn't be added. Please try again." };
-  }
-  const { data: before } = await admin.from("course_enrolments").select("id, status").eq("course_id", course).eq("user_id", userId).maybeSingle();
-  if (before && before.status !== "withdrawn") return { error: "They're already enrolled on this course." };
-  const { error } = before
-    ? await staff.supabase.from("course_enrolments").update({ status: "enrolled" }).eq("id", before.id)
-    : await staff.supabase.from("course_enrolments").insert({ course_id: course, user_id: userId, source: "staff", enrolled_by: staff.user.id });
-  if (error) return { error: "Couldn't enrol them. Please try again." };
-  if (!invited) {
-    const first = fullName.split(/\s+/)[0];
-    await sendEmail({ to: [email], ...enrolledAlert({ first_name: first, course_title: c.title }, await siteOrigin(), await getEmailCopy("course_ready")) }).catch(() => undefined);
-  }
+  const result = await enrolByEmail(staff, course, fullName, email);
+  if ("error" in result) return result;
   revalidatePath(`/admin/learning/${course}`);
-  back(course, invited ? "invited" : "enrolled", "#learners");
+  back(course, result.invited ? "invited" : "enrolled", "#learners");
 }
 
 export async function setEnrolmentStatus(formData: FormData): Promise<Result> {

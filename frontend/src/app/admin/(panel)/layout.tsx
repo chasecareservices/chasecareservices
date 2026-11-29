@@ -46,6 +46,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     docsAttention = Number(c?.expired ?? 0) + Number(c?.expiring ?? 0) + Number(c?.to_check ?? 0);
   }
 
+  let newCourseRegistrations = 0;
+  if (staff.can("academy.view")) {
+    const { data } = await staff.supabase.rpc("course_registration_counts");
+    newCourseRegistrations = Number((data as { new?: number } | null)?.new ?? 0);
+  }
+
   let wellbeingNew = 0;
   if (staff.can("wellbeing.view")) {
     const { data } = await staff.supabase.rpc("wellbeing_counts");
@@ -82,6 +88,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       title: "Academy",
       items: staff.can("academy.view")
         ? [
+            { label: "Course registrations", href: "/admin/learning/registrations", badge: newCourseRegistrations },
             { label: "Online learning", href: "/admin/learning" },
             { label: "Certificates", href: "/admin/learning/certificates" },
           ]
