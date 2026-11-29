@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { APPS, type AppKey } from "@/lib/pwa/apps";
 
 /**
- * Registers the care worker app's service worker and, when a new version of the site is
+ * Registers an app's service worker (care worker or family app) and, when a new version of the site is
  * published, shows "A new version is ready" with an Update now button.
  */
-export function AppUpdates() {
+export function AppUpdates({ app = "worker" }: { app?: AppKey }) {
+  const { sw, scope } = APPS[app];
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [updating, setUpdating] = useState(false);
   // Reload only after the care worker taps "Update now" (never on first install, which could lose a half-typed report).
@@ -26,7 +28,7 @@ export function AppUpdates() {
       });
     };
     navigator.serviceWorker
-      .register("/portal-sw.js", { scope: "/portal" })
+      .register(sw, { scope })
       .then((r) => {
         reg = r;
         watch(r);
@@ -51,11 +53,11 @@ export function AppUpdates() {
       document.removeEventListener("visibilitychange", check);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [sw, scope]);
 
   if (!waiting) return null;
   return (
-    <div role="status" className="fixed inset-x-0 bottom-24 z-40 px-4">
+    <div role="status" className={`fixed inset-x-0 z-40 px-4 ${app === "family" ? "bottom-4" : "bottom-24"}`}>
       <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-brand-900 p-4 text-white shadow-lg">
         <p className="flex-1 text-sm">
           <strong className="block text-base">A new version is ready</strong>

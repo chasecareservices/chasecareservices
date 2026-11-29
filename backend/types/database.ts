@@ -1806,6 +1806,8 @@ export type Database = {
           id: string;
           important: boolean;
           publish_at: string;
+          pushed_at: string | null;
+          pushed_count: number | null;
           status: string;
           title: string;
           updated_at: string;
@@ -1822,6 +1824,8 @@ export type Database = {
           id?: string;
           important?: boolean;
           publish_at?: string;
+          pushed_at?: string | null;
+          pushed_count?: number | null;
           status?: string;
           title: string;
           updated_at?: string;
@@ -1837,6 +1841,8 @@ export type Database = {
           id?: string;
           important?: boolean;
           publish_at?: string;
+          pushed_at?: string | null;
+          pushed_count?: number | null;
           status?: string;
           title?: string;
           updated_at?: string;
@@ -2051,6 +2057,43 @@ export type Database = {
           is_active?: boolean;
           phone?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          app: string;
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          last_used_at: string | null;
+          p256dh: string;
+          user_agent: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app: string;
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          last_used_at?: string | null;
+          p256dh: string;
+          user_agent?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          app?: string;
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          last_used_at?: string | null;
+          p256dh?: string;
+          user_agent?: string | null;
+          user_id?: string;
         };
         Relationships: [];
       };

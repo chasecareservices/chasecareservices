@@ -1,0 +1,17 @@
+{
+  "name": "ChaseCare Family — family portal",
+  "short_name": "ChaseCare Family",
+  "description": "Visit updates and upcoming visits for the person you care about.",
+  "id": "/family",
+  "start_url": "/family",
+  "scope": "/family",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6effb",
+  "theme_color": "#2e0a4d",
+  "icons": [
+    { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

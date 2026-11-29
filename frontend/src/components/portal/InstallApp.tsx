@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { APPS, type AppKey } from "@/lib/pwa/apps";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-const KEY = "mychasecare-install-hidden";
 
-/** Invites the care worker to add My ChaseCare to their home screen (Android button, iPhone instructions). */
-export function InstallApp() {
+/** Invites the person to add the app to their home screen (Android button, iPhone instructions). */
+export function InstallApp({ app = "worker" }: { app?: AppKey }) {
+  const { name, installKey: KEY } = APPS[app];
   const [event, setEvent] = useState<InstallEvent | null>(null);
   const [ios, setIos] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -35,7 +36,7 @@ export function InstallApp() {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };
-  }, []);
+  }, [KEY]);
 
   if (hidden) return null;
   const dismiss = () => {
@@ -53,14 +54,14 @@ export function InstallApp() {
         <img src="/app-icons/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl" />
         <div className="flex-1">
           <h2 id="install-h" className="font-semibold text-brand-900">
-            Add My ChaseCare to your home screen
+            Add {name} to your home screen
           </h2>
           {ios && !event ? (
             <p className="mt-1 text-sm text-muted">
               In Safari, tap the <strong className="text-brand-900">Share</strong> button, then <strong className="text-brand-900">Add to Home Screen</strong>.
             </p>
           ) : (
-            <p className="mt-1 text-sm text-muted">Open your visits in one tap, like an app.</p>
+            <p className="mt-1 text-sm text-muted">{app === "worker" ? "Open your visits in one tap, like an app." : "See visit updates in one tap, like an app."}</p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             {event && (

@@ -1,5 +1,6 @@
 import { AnnouncementList } from "@/components/announcements/AnnouncementList";
 import { InstallApp } from "@/components/portal/InstallApp";
+import { PushToggle } from "@/components/portal/PushToggle";
 import { compliance, stateInline, type Credential } from "@/lib/credentials";
 import Link from "next/link";
 import { ConcernBadge, Mood, ReportStatus, VisitStatus, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
@@ -104,7 +105,10 @@ export default async function PortalHome() {
         <h1 className="text-3xl font-bold text-brand-900">
           {greeting()}, {worker.firstName}
         </h1>
-        <InstallApp />
+        <InstallApp app="worker" />
+        <div className="mt-4">
+          <PushToggle app="worker" />
+        </div>
       {docRows.length > 0 && (
         <div role="note" className={`mt-4 rounded-2xl p-4 ring-1 ${docRows.some((r) => r.state !== "expiring") ? "bg-red-50 text-red-950 ring-red-300" : "bg-amber-50 text-amber-950 ring-amber-300"}`}>
           <p className="font-semibold">Please renew: {docRows.map((r) => `${r.label} (${stateInline(r)})`).join("; ")}</p>

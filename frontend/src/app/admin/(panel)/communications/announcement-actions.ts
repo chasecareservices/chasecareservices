@@ -7,6 +7,8 @@ import { requirePermission } from "@/lib/admin/session";
 import { toIso } from "@/lib/admin/values";
 import { announcementEmail } from "@/lib/email/alerts";
 import { sendEmail } from "@/lib/email/send";
+import { sendPush } from "@/lib/push";
+import { announcementMessage } from "@/lib/push-messages";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
 type Result = { error: string } | undefined;
@@ -84,4 +86,29 @@ export async function emailAnnouncement(formData: FormData): Promise<Result> {
   }
   await staff.supabase.from("portal_announcements").update({ emailed_at: new Date().toISOString(), emailed_count: sent }).eq("id", id);
   redirect(`/admin/communications/announcements/${id}?saved=emailed&n=${sent}`);
+}
+
+/** Sends a published announcement as a phone notification to everyone it's for who switched them on (once). */
+export async function pushAnnouncement(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("communications.edit");
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "Something went wrong." };
+  const { data: a } = await staff.supabase.from("portal_announcements").select("id, title, audience, status, pushed_at").eq("id", id).maybeSingle();
+  if (!a) return { error: "Announcement not found." };
+  if (a.status !== "published") return { error: "Publish it first." };
+  if (a.pushed_at) return { error: "This announcement has already been sent as a notification." };
+  if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { error: "Phone notifications aren't switched on yet: the notification keys are missing in the website settings." };
+  const admin = createSecretClient();
+  if (!admin) return { error: "The site's secret key is missing." };
+  const [workers, families] = await Promise.all([
+    a.audience !== "families" ? admin.from("user_roles").select("user_id").eq("role_key", "worker") : Promise.resolve({ data: [] as { user_id: string }[] }),
+    a.audience !== "workers" ? admin.from("care_family_links").select("user_id").eq("is_active", true) : Promise.resolve({ data: [] as { user_id: string }[] }),
+  ]);
+  const [w, f] = await Promise.all([
+    sendPush((workers.data ?? []).map((r) => r.user_id), "worker", announcementMessage(a.title, "worker")),
+    sendPush((families.data ?? []).map((r) => r.user_id), "family", announcementMessage(a.title, "family")),
+  ]);
+  const sent = w.sent + f.sent;
+  await staff.supabase.from("portal_announcements").update({ pushed_at: new Date().toISOString(), pushed_count: sent }).eq("id", id);
+  redirect(`/admin/communications/announcements/${id}?saved=pushed&n=${sent}`);
 }
