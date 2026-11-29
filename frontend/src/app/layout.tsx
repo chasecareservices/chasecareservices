@@ -6,7 +6,9 @@ import "./globals.css";
 import { A11yMenu } from "@/components/A11yMenu";
 import { TranslateLoader } from "@/components/language/TranslateLoader";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11y";
+import { socialEntries } from "@/components/SocialLinks";
 import { getSiteSettings } from "@/lib/content";
+import { jsonLdString, organisationJsonLd } from "@/lib/structured-data";
 
 export const viewport: Viewport = {
   themeColor: "#3b0a5e",
@@ -30,15 +32,33 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: [{ url: "/brand/chase-care-hero.jpg", width: 640, height: 640, alt: "Chase Care Services" }],
     },
+    // Ownership codes from Google Search Console and Bing Webmaster Tools (set in Vercel).
+    verification: {
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+    },
   };
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const settings = await getSiteSettings();
+  const seo = (settings.default_seo ?? {}) as { description?: string };
+  const structured = organisationJsonLd({
+    site: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    name: settings.organisation_name,
+    description: seo.description ?? settings.tagline,
+    phone: settings.phone,
+    email: settings.email,
+    address: settings.address,
+    sameAs: socialEntries(settings.social_links).map(([, url]) => url),
+  });
   return (
     <html lang="en-GB" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Applies saved accessibility choices before the page is shown (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
+        {/* Organisation name, logo and contacts for Google and Bing search results. */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(structured) }} />
       </head>
       <body className="min-h-screen antialiased">
         {children}
