@@ -26,7 +26,7 @@ export default async function AcademyPage() {
         intro="Competency-based training, continuous professional development and courses for parents and young people starting out in care."
         actions={
           <>
-            <ButtonLink href="/contact?topic=course_registration">Register for a Course</ButtonLink>
+            <ButtonLink href="/academy/register">Register for a Course</ButtonLink>
             <ButtonLink href="/academy/workforce-standards" variant="light">
               Our workforce standards
             </ButtonLink>
@@ -73,7 +73,7 @@ export default async function AcademyPage() {
       >
         <Pathway steps={STUDENT_PATHWAY} />
         <div className="mt-8">
-          <ButtonLink href="/contact?topic=student_programme">Start Your Care Career</ButtonLink>
+          <ButtonLink href="/academy/register?as=student">Start Your Care Career</ButtonLink>
         </div>
       </Section>
 

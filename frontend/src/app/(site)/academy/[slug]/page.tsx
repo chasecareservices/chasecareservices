@@ -50,7 +50,7 @@ export default async function CoursePage({ params }: Props) {
         title={course.title}
         intro={course.summary}
         actions={
-          <ButtonLink href={`/contact?topic=course_registration&course=${course.slug}`}>Register for this course</ButtonLink>
+          <ButtonLink href={`/academy/${course.slug}/register`}>Register for this course</ButtonLink>
         }
       />
       <Section>
@@ -105,7 +105,7 @@ export default async function CoursePage({ params }: Props) {
                   </div>
                 ))}
               </dl>
-              <ButtonLink href={`/contact?topic=course_registration&course=${course.slug}`} className="mt-6 w-full">
+              <ButtonLink href={`/academy/${course.slug}/register`} className="mt-6 w-full">
                 Register for this course
               </ButtonLink>
             </aside>

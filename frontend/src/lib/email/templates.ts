@@ -55,6 +55,18 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "course_registration",
+    name: "Course registration received",
+    when: "When someone registers for an Academy course on the website.",
+    placeholders: { first_name: "Their first name", course: "The course title" },
+    defaults: {
+      subject: "We've received your registration: {course}",
+      heading: "Thank you, {first_name}. You're registered!",
+      message:
+        "We've received your registration for {course}. Someone from the ChaseCare Academy will contact you within two working days to confirm the dates, the fee and how to pay, and to answer any questions.",
+    },
+  },
+  {
     key: "event_confirmation",
     name: "Event registration confirmation",
     when: "When someone registers for the Monthly Forum or another event.",

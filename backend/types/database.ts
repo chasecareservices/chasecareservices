@@ -947,6 +947,87 @@ export type Database = {
           },
         ];
       };
+      course_registrations: {
+        Row: {
+          attend_mode: string;
+          confirmed_at: string | null;
+          consent_version: string;
+          course_id: string;
+          created_at: string;
+          email: string | null;
+          enrolled_user_id: string | null;
+          full_name: string;
+          group_size: number;
+          id: string;
+          learner_type: string;
+          location: string | null;
+          needs: string | null;
+          notified_at: string | null;
+          organisation: string | null;
+          phone: string | null;
+          source: string;
+          staff_note: string | null;
+          status: string;
+          updated_at: string;
+          whatsapp: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          attend_mode?: string;
+          confirmed_at?: string | null;
+          consent_version?: string;
+          course_id: string;
+          created_at?: string;
+          email?: string | null;
+          enrolled_user_id?: string | null;
+          full_name: string;
+          group_size?: number;
+          id?: string;
+          learner_type?: string;
+          location?: string | null;
+          needs?: string | null;
+          notified_at?: string | null;
+          organisation?: string | null;
+          phone?: string | null;
+          source?: string;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+          whatsapp?: boolean;
+        };
+        Update: {
+          attend_mode?: string;
+          confirmed_at?: string | null;
+          consent_version?: string;
+          course_id?: string;
+          created_at?: string;
+          email?: string | null;
+          enrolled_user_id?: string | null;
+          full_name?: string;
+          group_size?: number;
+          id?: string;
+          learner_type?: string;
+          location?: string | null;
+          needs?: string | null;
+          notified_at?: string | null;
+          organisation?: string | null;
+          phone?: string | null;
+          source?: string;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+          whatsapp?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_registrations_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       courses: {
         Row: {
           accreditation_reference: string | null;
@@ -3140,6 +3221,10 @@ export type Database = {
           sort_order: number;
         }[];
       };
+      course_registration_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       credential_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3308,6 +3393,24 @@ export type Database = {
       recruitment_new_applications: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      register_for_course: {
+        Args: {
+          attend_mode?: string;
+          consent_given: boolean;
+          course: string;
+          email?: string;
+          full_name: string;
+          group_size?: number;
+          learner_type?: string;
+          location?: string;
+          needs?: string;
+          organisation?: string;
+          phone?: string;
+          website?: string;
+          whatsapp?: boolean;
+        };
+        Returns: string;
       };
       register_for_event: {
         Args: {

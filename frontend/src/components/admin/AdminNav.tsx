@@ -7,24 +7,33 @@ import { useEffect, useState } from "react";
 export type AdminNavItem = { label: string; href: string; badge?: number };
 export type AdminNavGroup = { title?: string; items: AdminNavItem[] };
 
+/** The menu item for this page: the longest link that the address starts with (so a sub-page isn't also its parent). */
+function currentHref(groups: AdminNavGroup[], pathname: string) {
+  const hrefs = groups.flatMap((g) => g.items.map((i) => i.href));
+  return hrefs
+    .filter((h) => (h === "/admin" ? pathname === "/admin" : pathname === h || pathname.startsWith(`${h}/`)))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
 function NavGroups({ groups, pathname }: { groups: AdminNavGroup[]; pathname: string }) {
+  const current = currentHref(groups, pathname);
   return (
     <div className="space-y-6">
       {groups.map((g, i) => (
         <div key={g.title ?? i}>
           {g.title && <p className="mb-2 px-3 text-[0.65rem] font-bold uppercase tracking-widest text-brand-300">{g.title}</p>}
-          <NavLinks items={g.items} pathname={pathname} />
+          <NavLinks items={g.items} current={current} />
         </div>
       ))}
     </div>
   );
 }
 
-function NavLinks({ items, pathname }: { items: AdminNavItem[]; pathname: string }) {
+function NavLinks({ items, current }: { items: AdminNavItem[]; current: string | undefined }) {
   return (
     <ul className="space-y-0.5">
       {items.map((item) => {
-        const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+        const active = item.href === current;
         return (
           <li key={item.href}>
             <Link

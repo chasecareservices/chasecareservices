@@ -7,32 +7,60 @@ import { A11Y_EVENT, motionStopped } from "@/lib/a11y";
 import type { HeroSlide, SiteVideo } from "@/lib/images";
 
 const INTERVAL_MS = 7000;
-/** Slides with a video stay up a little longer, so the loop can be seen. */
-const VIDEO_INTERVAL_MS = 10000;
+/** If a slide's video can't play (autoplay refused, slow connection, error), move on after this long instead. */
+const VIDEO_FALLBACK_MS = 10000;
+/** Never stay on one video longer than this, even if it stalls. */
+const VIDEO_MAX_MS = 5 * 60_000;
 
-/** Silent looping background video; plays only while its slide is showing. */
-function HeroVideo({ video, playing, focus }: { video: SiteVideo; playing: boolean; focus?: string }) {
+/**
+ * Silent background video. Starts from the beginning each time its slide shows and plays to
+ * the end once; the slider then moves on. With only one slide it simply loops.
+ */
+function HeroVideo({
+  video,
+  playing,
+  loop,
+  focus,
+  onEnded,
+  onFailed,
+}: {
+  video: SiteVideo;
+  playing: boolean;
+  loop: boolean;
+  focus?: string;
+  onEnded: () => void;
+  onFailed: () => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (playing) el.play().catch(() => {}); // autoplay can be refused (e.g. low-power mode): the poster stays
-    else el.pause();
+    if (playing) {
+      el.currentTime = 0;
+      el.play().catch(onFailed); // autoplay can be refused (e.g. low-power mode): the poster stays
+    } else el.pause();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the slide comes and goes
   }, [playing]);
   return (
     <video
       ref={ref}
       aria-hidden="true"
       muted
-      loop
+      loop={loop}
       playsInline
       preload={playing ? "auto" : "metadata"}
       poster={video.poster ?? undefined}
+      onEnded={playing ? onEnded : undefined}
+      onError={playing ? onFailed : undefined}
       className="absolute inset-0 h-full w-full object-cover"
       style={{ objectPosition: focus ?? "80% 50%" }}
     >
       {video.webm && <source src={video.webm} type="video/webm" />}
-      <source src={video.src} type="video/mp4" />
+      <source
+        src={video.src}
+        type="video/mp4"
+        onError={playing && !video.webm ? onFailed : undefined}
+      />
     </video>
   );
 }
@@ -40,6 +68,7 @@ function HeroVideo({ video, playing, focus }: { video: SiteVideo; playing: boole
 /**
  * Full-width homepage slider. Fades between slides, pauses while the visitor hovers,
  * focuses or switches tab, and never moves on its own for people who prefer reduced motion.
+ * A slide with a video stays up until the video has finished playing.
  */
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
@@ -48,8 +77,15 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const regionRef = useRef<HTMLElement>(null);
   const count = slides.length;
+  // The video on the current slide couldn't play, so fall back to a timer.
+  const [videoFailed, setVideoFailed] = useState(false);
+  // The video finished while the visitor was hovering: move on when they leave.
+  const [endedWhilePaused, setEndedWhilePaused] = useState(false);
 
-  const go = useCallback((next: number) => setIndex(((next % count) + count) % count), [count]);
+  const go = useCallback(
+    (next: number) => setIndex(((next % count) + count) % count),
+    [count],
+  );
 
   // Device setting "reduce motion", or "Stop animations" in the ♿ menu.
   useEffect(() => {
@@ -64,17 +100,50 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     };
   }, []);
 
+  // A new slide: its video gets a fresh chance to play.
+  useEffect(() => {
+    setVideoFailed(false);
+    setEndedWhilePaused(false);
+  }, [index]);
+
+  const playsVideo = !!slides[index]?.video && !reducedMotion && !videoFailed;
+
   useEffect(() => {
     if (count < 2 || paused || reducedMotion) return;
+    if (endedWhilePaused) {
+      setIndex((i) => (i + 1) % count);
+      return;
+    }
+    // A playing video moves the slider on when it ends (below); the long timer is only a safety net.
     const timer = window.setTimeout(
       () => {
         if (!document.hidden) setIndex((i) => (i + 1) % count);
         else setTick((t) => t + 1); // tab hidden: check again after another interval
       },
-      slides[index]?.video ? VIDEO_INTERVAL_MS : INTERVAL_MS,
+      playsVideo
+        ? VIDEO_MAX_MS
+        : slides[index]?.video
+          ? VIDEO_FALLBACK_MS
+          : INTERVAL_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [count, paused, reducedMotion, index, slides, tick]);
+  }, [
+    count,
+    paused,
+    reducedMotion,
+    index,
+    slides,
+    tick,
+    playsVideo,
+    endedWhilePaused,
+  ]);
+
+  const onVideoEnded = useCallback(() => {
+    if (count < 2 || reducedMotion) return;
+    if (paused) setEndedWhilePaused(true);
+    else setIndex((i) => (i + 1) % count);
+  }, [count, paused, reducedMotion]);
+  const onVideoFailed = useCallback(() => setVideoFailed(true), []);
 
   if (!count) return null;
 
@@ -88,7 +157,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={(e) => {
-        if (!regionRef.current?.contains(e.relatedTarget as Node)) setPaused(false);
+        if (!regionRef.current?.contains(e.relatedTarget as Node))
+          setPaused(false);
       }}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(index + 1);
@@ -108,29 +178,54 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               inert={!active}
               className={`absolute inset-0 transition-opacity duration-1000 ease-out ${active ? "z-10 opacity-100" : "z-0 opacity-0"}`}
             >
-              <FillPhoto image={slide.image} sizes="100vw" priority={i === 0} variant={i} watermark={false} />
-              {slide.video && !reducedMotion && <HeroVideo video={slide.video} playing={active} focus={slide.image.focus} />}
+              <FillPhoto
+                image={slide.image}
+                sizes="100vw"
+                priority={i === 0}
+                variant={i}
+                watermark={false}
+              />
+              {slide.video && !reducedMotion && (
+                <HeroVideo
+                  video={slide.video}
+                  playing={active}
+                  loop={count < 2}
+                  focus={slide.image.focus}
+                  onEnded={onVideoEnded}
+                  onFailed={onVideoFailed}
+                />
+              )}
               {/* Purple tint so white text is always readable over any photo. */}
               <div className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-brand-800/20" />
               {/* On phones the text covers the whole picture, so darken all of it. */}
               <div className="absolute inset-0 bg-brand-950/55 sm:hidden" />
               <div className="relative mx-auto flex h-full min-h-[34rem] max-w-6xl flex-col justify-center px-4 pb-20 pt-14 sm:min-h-[38rem] sm:px-6 lg:min-h-[40rem] lg:px-8">
                 {slide.eyebrow && (
-                  <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-400">{slide.eyebrow}</p>
+                  <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-400">
+                    {slide.eyebrow}
+                  </p>
                 )}
                 {i === 0 ? (
-                  <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{slide.heading}</h1>
+                  <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                    {slide.heading}
+                  </h1>
                 ) : (
-                  <h2 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{slide.heading}</h2>
+                  <h2 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                    {slide.heading}
+                  </h2>
                 )}
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-brand-100">{slide.text}</p>
+                <p className="mt-6 max-w-xl text-lg leading-relaxed text-brand-100">
+                  {slide.text}
+                </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   {slide.buttons.map((b, bi) => (
                     <Link
                       key={b.href + b.label}
                       href={b.href}
                       className={`inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                        bi === 0 ? "bg-accent-500 text-brand-950 hover:bg-accent-400" : "bg-white text-brand-800 hover:bg-brand-50"
+                        bi === 0
+                          ? "bg-accent-500 text-brand-950 hover:bg-accent-400"
+                          : "bg-white text-brand-800 hover:bg-brand-50"
                       }`}
                     >
                       {b.label}
@@ -156,7 +251,9 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   aria-current={i === index}
                   className="flex h-11 items-center px-1"
                 >
-                  <span className={`block h-2 rounded-full transition-all ${i === index ? "w-8 bg-accent-500" : "w-2 bg-white/60 hover:bg-white"}`} />
+                  <span
+                    className={`block h-2 rounded-full transition-all ${i === index ? "w-8 bg-accent-500" : "w-2 bg-white/60 hover:bg-white"}`}
+                  />
                 </button>
               ))}
             </div>
@@ -167,7 +264,14 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 aria-label="Previous slide"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-brand-950/30 hover:bg-brand-950/60"
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M15 6l-6 6 6 6" />
                 </svg>
               </button>
@@ -177,7 +281,14 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 aria-label="Next slide"
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-brand-950/30 hover:bg-brand-950/60"
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
                   <path d="M9 6l6 6-6 6" />
                 </svg>
               </button>
