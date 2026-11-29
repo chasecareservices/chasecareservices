@@ -3,7 +3,9 @@ import "@fontsource-variable/inter";
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "./globals.css";
+import { Suspense } from "react";
 import { A11yMenu } from "@/components/A11yMenu";
+import { NavigationProgress } from "@/components/feedback/NavigationProgress";
 import { TranslateLoader } from "@/components/language/TranslateLoader";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11y";
 import { socialEntries } from "@/components/SocialLinks";
@@ -61,6 +63,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(structured) }} />
       </head>
       <body className="min-h-screen antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         {children}
         <A11yMenu />
         <TranslateLoader />

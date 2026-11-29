@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { cancelRegistration } from "@/app/(site)/event-actions";
 import { ButtonLink, Container } from "@/components/ui";
 
@@ -25,9 +26,9 @@ export default async function CancelPage({ params, searchParams }: { params: Pro
           <p className="mt-3 text-lg">Cancel your place so someone else can have it.</p>
           <form action={cancelRegistration} className="mt-6">
             <input type="hidden" name="token" value={token} />
-            <button type="submit" className="min-h-12 rounded-full bg-brand-800 px-6 font-semibold text-white hover:bg-brand-700">
+            <PendingButton pendingLabel="Cancelling…" className="min-h-12 rounded-full bg-brand-800 px-6 font-semibold text-white hover:bg-brand-700">
               Yes, cancel my place
-            </button>
+            </PendingButton>
           </form>
         </>
       )}

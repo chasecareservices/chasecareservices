@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { signOutWorker } from "@/app/portal/actions";
 import { LogoMark } from "@/components/LogoMark";
 import { AppUpdates } from "@/components/portal/AppUpdates";
@@ -32,9 +33,9 @@ export default async function PortalLayout({ children }: { children: React.React
               </a>
             )}
             <form action={signOutWorker}>
-              <button type="submit" className="min-h-11 whitespace-nowrap rounded-full px-2 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline">
+              <PendingButton pendingLabel="Signing out…" className="min-h-11 whitespace-nowrap rounded-full px-2 text-sm font-semibold text-brand-800 underline-offset-4 hover:underline">
                 Sign out
-              </button>
+              </PendingButton>
             </form>
           </div>
         </div>

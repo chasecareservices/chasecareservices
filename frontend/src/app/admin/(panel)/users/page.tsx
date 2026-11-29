@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { inviteStaff, setActive, updateRoles } from "./actions";
 import { Card, Notice, PageHeader, adminButton, adminButtonSecondary, adminInput, formatDateTime } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
@@ -96,9 +97,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   ))}
               </select>
             </label>
-            <button type="submit" className={adminButton}>
+            <PendingButton pendingLabel="Sending…" className={adminButton}>
               Send invitation
-            </button>
+            </PendingButton>
           </form>
           {!admin && <p className="mt-3 text-sm text-red-700">{ERRORS["no-secret"]}</p>}
         </Card>
@@ -139,9 +140,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <form action={setActive}>
                     <input type="hidden" name="user_id" value={p.id} />
                     <input type="hidden" name="active" value={active ? "false" : "true"} />
-                    <button type="submit" className={adminButtonSecondary}>
+                    <PendingButton pendingLabel="Saving…" className={adminButtonSecondary}>
                       {active ? "Deactivate" : "Reactivate"}
-                    </button>
+                    </PendingButton>
                   </form>
                 )}
               </div>
@@ -169,9 +170,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     ))}
                   </div>
                   {canEdit && (
-                    <button type="submit" className={`${adminButtonSecondary} mt-3`}>
+                    <PendingButton pendingLabel="Saving…" className={`${adminButtonSecondary} mt-3`}>
                       Save roles
-                    </button>
+                    </PendingButton>
                   )}
                 </fieldset>
               </form>

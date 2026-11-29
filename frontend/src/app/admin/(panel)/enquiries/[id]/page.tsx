@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { notFound } from "next/navigation";
 import { addFromEnquiry } from "../../recruitment/actions";
 import { addEnquiryNote, createClientFromEnquiry, updateEnquiryStatus } from "../actions";
@@ -163,9 +164,9 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                   Add a note
                   <textarea name="body" required rows={3} maxLength={5000} className={adminInput} placeholder="e.g. Called back, consultation booked for Monday" />
                 </label>
-                <button type="submit" className={adminButton}>
+                <PendingButton pendingLabel="Adding…" className={adminButton}>
                   Add note
-                </button>
+                </PendingButton>
               </form>
             )}
           </Card>
@@ -310,9 +311,9 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                     ))}
                   </select>
                 </label>
-                <button type="submit" className={adminButtonSecondary}>
+                <PendingButton pendingLabel="Saving…" className={adminButtonSecondary}>
                   Save status
-                </button>
+                </PendingButton>
               </form>
             </Card>
           )}
