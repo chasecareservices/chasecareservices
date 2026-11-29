@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOutFamily } from "@/app/family/actions";
 import { LogoMark } from "@/components/LogoMark";
+import { AppUpdates } from "@/components/portal/AppUpdates";
 import { getSiteSettings } from "@/lib/content";
 import { requireFamily } from "@/lib/family/session";
 import { phoneDigits } from "@/lib/format";
@@ -41,6 +42,7 @@ export default async function FamilyLayout({ children }: { children: React.React
         <p className="sr-only">Signed in as {family.displayName}</p>
         {children}
       </main>
+      <AppUpdates app="family" />
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
 import { compliance, stateInline, type Credential } from "@/lib/credentials";
 import { parseDates } from "@/lib/visit-dates";
+import { sendPush } from "@/lib/push";
+import { visitCancelledMessage, visitsBookedMessage } from "@/lib/push-messages";
 
 type Result = { error: string } | undefined;
 const UUID = /^[0-9a-f-]{36}$/;
@@ -70,6 +72,8 @@ export async function bookVisit(formData: FormData): Promise<Result> {
       if (!teamError) teamNote = "&team=added";
     }
   }
+  // Tell the care worker on their phone (if they switched notifications on).
+  await sendPush([worker_id], "worker", visitsBookedMessage(picked.dates, start, end));
   revalidatePath("/admin/care-schedule");
   revalidatePath("/portal", "layout");
   redirect(`/admin/care-schedule?week=${picked.dates[0]}&saved=${rows.length}${teamNote}`);
@@ -79,8 +83,9 @@ export async function cancelVisit(formData: FormData): Promise<Result> {
   const staff = await requirePermission("care_ops.edit");
   const id = String(formData.get("id") ?? "");
   const week = String(formData.get("week") ?? "");
-  const { error } = await staff.supabase.from("care_shifts").update({ status: "cancelled" }).eq("id", id);
+  const { data: shift, error } = await staff.supabase.from("care_shifts").update({ status: "cancelled" }).eq("id", id).select("worker_id, shift_date, start_time").maybeSingle();
   if (error) return { error: "The visit could not be cancelled." };
+  if (shift && shift.shift_date >= new Date().toISOString().slice(0, 10)) await sendPush([shift.worker_id], "worker", visitCancelledMessage(shift.shift_date, shift.start_time));
   revalidatePath("/admin/care-schedule");
   revalidatePath("/portal", "layout");
   redirect(`/admin/care-schedule?week=${DATE.test(week) ? week : ""}&saved=cancelled`);

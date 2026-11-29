@@ -1,4 +1,6 @@
 import "server-only";
+import { sendPush } from "@/lib/push";
+import { documentMessage, documentsMessage } from "@/lib/push-messages";
 import { getEmailCopy } from "@/lib/email/copy";
 import { compliance, docLabel, reminderDue, type Credential } from "@/lib/credentials";
 import { credentialOfficeDigest, credentialWorkerReminder } from "@/lib/email/alerts";
@@ -6,7 +8,7 @@ import { ALERT_TOPICS, recipients } from "@/lib/email/notify";
 import { sendEmail } from "@/lib/email/send";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
-export type ReminderRun = { workersEmailed: number; documents: number; officeEmailed: boolean; skipped?: "not-configured" | "no-key" };
+export type ReminderRun = { workersEmailed: number; workersNotified?: number; documents: number; officeEmailed: boolean; skipped?: "not-configured" | "no-key" };
 
 /**
  * Finds verified documents that reached 30 days, 7 days or expiry since the last run, emails each
@@ -32,6 +34,7 @@ export async function runCredentialReminders(site: string, today = new Date().to
   const digest: { worker: string; label: string; expires_on: string }[] = [];
   const [copyExpiring, copyExpired] = await Promise.all([getEmailCopy("document_expiring"), getEmailCopy("document_expired")]);
   let workersEmailed = 0;
+  let workersNotified = 0;
   let notConfigured = false;
   for (const id of ids) {
     const rows = compliance((all ?? []).filter((c) => c.worker_id === id) as Credential[], [], today);
@@ -57,15 +60,25 @@ export async function runCredentialReminders(site: string, today = new Date().to
       if (res.reason === "not-configured") notConfigured = true;
       if (res.sent) workersEmailed++;
     }
-    if (!notConfigured) {
+    // Also a phone notification, if they switched them on.
+    let pushed = false;
+    if (toRemind.length) {
+      const msg = toRemind.length === 1
+        ? documentMessage(toRemind[0].label.toLowerCase(), toRemind[0].expires_on, today)
+        : documentsMessage(toRemind.length, toRemind.some((i) => i.expires_on < today));
+      pushed = (await sendPush([id], "worker", msg)).sent > 0;
+      if (pushed) workersNotified++;
+    }
+    // A reminder counts as sent once it reached the care worker one way or the other.
+    if (!notConfigured || pushed) {
       for (const i of items) await admin.from("worker_credentials").update({ reminder_stage: i.stage }).eq("id", i.id);
     }
   }
-  if (notConfigured) return { workersEmailed: 0, documents: digest.length, officeEmailed: false, skipped: "not-configured" };
+  if (notConfigured && !workersNotified) return { workersEmailed: 0, documents: digest.length, officeEmailed: false, skipped: "not-configured" };
   let officeEmailed = false;
   if (digest.length) {
     const to = await recipients(admin, [ALERT_TOPICS.documents]);
     if (to.length) officeEmailed = (await sendEmail({ to, ...credentialOfficeDigest({ items: digest, to_check: (pending ?? []).length, today }, site) })).sent;
   }
-  return { workersEmailed, documents: digest.length, officeEmailed };
+  return { workersEmailed, workersNotified, documents: digest.length, officeEmailed };
 }

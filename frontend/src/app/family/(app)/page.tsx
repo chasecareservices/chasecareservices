@@ -1,4 +1,6 @@
 import { AnnouncementList } from "@/components/announcements/AnnouncementList";
+import { InstallApp } from "@/components/portal/InstallApp";
+import { PushToggle } from "@/components/portal/PushToggle";
 import Link from "next/link";
 import { messageOffice } from "@/app/family/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -43,6 +45,10 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
     <div className="space-y-8">
       <section>
         <h1 className="text-3xl font-bold text-brand-900">Hello, {family.firstName}</h1>
+        <InstallApp app="family" />
+        <div className="mt-4">
+          <PushToggle app="family" />
+        </div>
         <p className="mt-1 text-muted">
           How {name}&apos;s care is going{person.relationship ? ` · you are ${name}'s ${person.relationship.toLowerCase()}` : ""}.
         </p>

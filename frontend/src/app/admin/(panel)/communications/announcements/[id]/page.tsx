@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteAnnouncement, emailAnnouncement, saveAnnouncement } from "../../announcement-actions";
+import { deleteAnnouncement, emailAnnouncement, pushAnnouncement, saveAnnouncement } from "../../announcement-actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { AnnouncementFields } from "@/components/admin/AnnouncementFields";
 import { Card, Notice, PageHeader, formatDateTime } from "@/components/admin/ui";
@@ -26,6 +26,7 @@ export default async function AnnouncementEdit({ params, searchParams }: { param
       </p>
       {saved === "1" && <Notice>Saved.{a.status === "published" ? " It shows in the portal from the start date." : " It's a draft: nobody sees it yet."}</Notice>}
       {saved === "emailed" && <Notice>Emailed to {n} {n === "1" ? "person" : "people"}.</Notice>}
+      {saved === "pushed" && <Notice>Notification sent to {n} {n === "1" ? "phone" : "phones"}.</Notice>}
       <PageHeader title={a.title} intro={`For ${AUDIENCE[a.audience]} · ${a.status === "published" ? "published" : "draft"}`} />
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <Card title="Edit">
@@ -50,6 +51,24 @@ export default async function AnnouncementEdit({ params, searchParams }: { param
               <>
                 <p className="mb-3 text-sm text-muted">Sends it to every active {AUDIENCE[a.audience].replace(" and ", " and every ")} with an email address. Only once.</p>
                 <ActionForm action={emailAnnouncement} submitLabel={`Email to all ${AUDIENCE[a.audience]}`} pendingLabel="Sending…" inline confirm="Send this announcement by email now?">
+                  <input type="hidden" name="id" value={a.id} />
+                </ActionForm>
+              </>
+            ) : null}
+          </Card>
+          <Card title="Send as a phone notification">
+            {a.pushed_at ? (
+              <p className="text-sm">
+                Sent {formatDateTime(a.pushed_at)} to {a.pushed_count ?? 0} {a.pushed_count === 1 ? "phone" : "phones"}.
+              </p>
+            ) : a.status !== "published" ? (
+              <p className="text-sm text-muted">Publish it first.</p>
+            ) : canEdit ? (
+              <>
+                <p className="mb-3 text-sm text-muted">
+                  Shows the title as a notification on the phones of {AUDIENCE[a.audience]} who switched notifications on in their app. Tapping it opens the app. Only once.
+                </p>
+                <ActionForm action={pushAnnouncement} submitLabel="Send notification" pendingLabel="Sending…" inline secondary confirm="Send this as a phone notification now?">
                   <input type="hidden" name="id" value={a.id} />
                 </ActionForm>
               </>
