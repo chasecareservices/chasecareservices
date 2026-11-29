@@ -106,6 +106,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     setEndedWhilePaused(false);
   }, [index]);
 
+  const hasVideo = slides.some((sl) => sl.video);
   const playsVideo = !!slides[index]?.video && !reducedMotion && !videoFailed;
 
   useEffect(() => {
@@ -165,7 +166,9 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         if (e.key === "ArrowLeft") go(index - 1);
       }}
     >
-      <div className="relative min-h-[34rem] sm:min-h-[38rem] lg:min-h-[40rem]">
+      <div
+        className={`relative sm:min-h-[38rem] lg:min-h-[40rem] ${hasVideo ? "min-h-[calc(56.25vw+31rem)]" : "min-h-[34rem]"}`}
+      >
         {slides.map((slide, i) => {
           const active = i === index;
           return (
@@ -178,43 +181,73 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               inert={!active}
               className={`absolute inset-0 transition-opacity duration-1000 ease-out ${active ? "z-10 opacity-100" : "z-0 opacity-0"}`}
             >
-              <FillPhoto
-                image={slide.image}
-                sizes="100vw"
-                priority={i === 0}
-                variant={i}
-                watermark={false}
-              />
-              {slide.video && !reducedMotion && (
-                <HeroVideo
-                  video={slide.video}
-                  playing={active}
-                  loop={count < 2}
-                  focus={slide.image.focus}
-                  onEnded={onVideoEnded}
-                  onFailed={onVideoFailed}
+              {/* Phones: a video slide shows the whole video (uncropped) at the top, with the text below it.
+                  Larger screens: the picture or video fills the slide behind the text. */}
+              <div
+                className={
+                  slide.video
+                    ? "absolute inset-x-0 top-0 aspect-video overflow-hidden sm:inset-0 sm:aspect-auto"
+                    : "absolute inset-0"
+                }
+              >
+                <FillPhoto
+                  image={slide.image}
+                  sizes="100vw"
+                  priority={i === 0}
+                  variant={i}
+                  watermark={false}
                 />
-              )}
+                {slide.video && !reducedMotion && (
+                  <HeroVideo
+                    video={slide.video}
+                    playing={active}
+                    loop={count < 2}
+                    focus={slide.image.focus}
+                    onEnded={onVideoEnded}
+                    onFailed={onVideoFailed}
+                  />
+                )}
+                {/* Phones: blend the bottom of the video into the purple text area. */}
+                {slide.video && (
+                  <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-transparent to-brand-900 sm:hidden" />
+                )}
+              </div>
               {/* Purple tint so white text is always readable over any photo. */}
-              <div className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-brand-800/20" />
-              {/* On phones the text covers the whole picture, so darken all of it. */}
-              <div className="absolute inset-0 bg-brand-950/55 sm:hidden" />
-              <div className="relative mx-auto flex h-full min-h-[34rem] max-w-6xl flex-col justify-center px-4 pb-20 pt-14 sm:min-h-[38rem] sm:px-6 lg:min-h-[40rem] lg:px-8">
+              <div
+                className={`absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-brand-800/20 ${slide.video ? "hidden sm:block" : ""}`}
+              />
+              {/* On phones the text covers the whole picture, so darken all of it (a video sits above the text instead). */}
+              {!slide.video && (
+                <div className="absolute inset-0 bg-brand-950/55 sm:hidden" />
+              )}
+              <div
+                className={`relative mx-auto flex h-full max-w-6xl flex-col px-4 pb-20 sm:min-h-[38rem] sm:justify-center sm:px-6 sm:pt-14 lg:min-h-[40rem] lg:px-8 ${
+                  slide.video
+                    ? "pt-[calc(56.25vw+1rem)]"
+                    : "min-h-[34rem] justify-center pt-14"
+                }`}
+              >
                 {slide.eyebrow && (
                   <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-400">
                     {slide.eyebrow}
                   </p>
                 )}
                 {i === 0 ? (
-                  <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                  <h1
+                    className={`max-w-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl ${slide.video ? "text-3xl" : "text-4xl"}`}
+                  >
                     {slide.heading}
                   </h1>
                 ) : (
-                  <h2 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                  <h2
+                    className={`max-w-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl ${slide.video ? "text-3xl" : "text-4xl"}`}
+                  >
                     {slide.heading}
                   </h2>
                 )}
-                <p className="mt-6 max-w-xl text-lg leading-relaxed text-brand-100">
+                <p
+                  className={`max-w-xl leading-relaxed text-brand-100 sm:mt-6 sm:text-lg ${slide.video ? "mt-4 text-base" : "mt-6 text-lg"}`}
+                >
                   {slide.text}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
