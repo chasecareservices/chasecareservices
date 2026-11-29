@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { signOutLearner } from "@/app/learn/actions";
 import { LogoMark } from "@/components/LogoMark";
 import { requireLearner } from "@/lib/learn/session";
@@ -28,9 +29,9 @@ export default async function LearnLayout({ children }: { children: React.ReactN
               </Link>
             )}
             <form action={signOutLearner}>
-              <button type="submit" className="min-h-11 rounded-full px-3 text-brand-800 underline-offset-4 hover:underline">
+              <PendingButton pendingLabel="Signing out…" className="min-h-11 rounded-full px-3 text-brand-800 underline-offset-4 hover:underline">
                 Sign out
-              </button>
+              </PendingButton>
             </form>
           </nav>
         </div>

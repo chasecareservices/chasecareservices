@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { unsubscribe } from "@/app/(site)/newsletter-actions";
 
 export const metadata = { title: "Unsubscribe", robots: { index: false } };
@@ -31,9 +32,9 @@ export default async function UnsubscribePage({ params, searchParams }: { params
           <p className="mt-3 text-muted">You&apos;ll stop getting new articles and news by email.</p>
           <form action={act} className="mt-8">
             <input type="hidden" name="token" value={token} />
-            <button type="submit" className="min-h-12 rounded-full bg-brand-800 px-6 font-semibold text-white hover:bg-brand-700">
+            <PendingButton pendingLabel="Unsubscribing…" className="min-h-12 rounded-full bg-brand-800 px-6 font-semibold text-white hover:bg-brand-700">
               Yes, unsubscribe me
-            </button>
+            </PendingButton>
           </form>
         </>
       )}

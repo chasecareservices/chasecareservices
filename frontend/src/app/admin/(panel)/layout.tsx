@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { AdminNav, type AdminNavGroup } from "@/components/admin/AdminNav";
 import { IdleSignOut } from "@/components/admin/IdleSignOut";
 import { LogoMark } from "@/components/LogoMark";
@@ -158,9 +159,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
               View website
             </Link>
             <form action={signOut}>
-              <button type="submit" className="rounded-full border border-gray-300 px-4 py-1.5 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+              <PendingButton pendingLabel="Signing out…" className="rounded-full border border-gray-300 px-4 py-1.5 text-sm font-semibold text-brand-800 hover:bg-brand-50">
                 Sign out
-              </button>
+              </PendingButton>
             </form>
           </div>
         </header>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PendingButton } from "@/components/feedback/PendingButton";
 import { saveSettings } from "./actions";
 import { disconnectDrive, saveAlertRecipients, sendTestEmail } from "./alert-actions";
 import { ActionForm } from "@/components/admin/ActionForm";
@@ -171,9 +172,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
           {canEdit ? (
             <div className="sticky bottom-0 -mx-4 border-t border-gray-200 bg-gray-50/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:px-8">
-              <button type="submit" className={adminButton}>
+              <PendingButton pendingLabel="Saving…" className={adminButton}>
                 Save settings
-              </button>
+              </PendingButton>
             </div>
           ) : (
             <Notice tone="info">You can view these settings but not change them.</Notice>
