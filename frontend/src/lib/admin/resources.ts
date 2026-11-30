@@ -823,6 +823,17 @@ export const RESOURCES: Resource[] = [
         wide: true,
       },
       {
+        name: "topic",
+        label: "Show on",
+        type: "select",
+        required: true,
+        options: [
+          { value: "care", label: "Care pages (from families and clients)" },
+          { value: "academy", label: "Academy pages (from learners)" },
+          { value: "general", label: "Both" },
+        ],
+      },
+      {
         name: "consent_obtained",
         label: "Written consent obtained to publish this",
         type: "checkbox",
@@ -1167,7 +1178,7 @@ export const NEW_DEFAULTS: Record<string, Record<string, unknown>> = {
     photo_crop: "close",
   },
   partners: { status: "draft", partner_type: "healthcare", sort_order: 100 },
-  testimonials: { status: "draft", sort_order: 100 },
+  testimonials: { status: "draft", sort_order: 100, topic: "care" },
   menus: { menu: "main", is_visible: true, sort_order: 100 },
   announcements: { audience: "public", is_active: true },
 };

@@ -5,7 +5,8 @@ import { PageBlocks, toBlocks } from "@/components/PageBlocks";
 import { RelatedInfo } from "@/components/RelatedInfo";
 import { Badge, ButtonLink, CheckList, PageHero, Section } from "@/components/ui";
 import { TeamPhoto } from "@/components/TeamPhoto";
-import { getCourse, courseImage, mediaUrl } from "@/lib/content";
+import { Testimonials } from "@/components/Testimonials";
+import { getCourse, getTestimonials, courseImage, mediaUrl } from "@/lib/content";
 import { DELIVERY_LABEL, placesLabel, sessionDates } from "@/lib/course-sessions";
 import { certificationLabel, formatMoney } from "@/lib/format";
 import { formatHours, groupBySection } from "@/lib/learning";
@@ -47,6 +48,7 @@ export default async function CoursePage({ params }: Props) {
       ])
     : [{ data: null }, { data: null }, { data: null }];
   const lessons = outline ?? [];
+  const testimonials = await getTestimonials("academy");
   const minutes = lessons.reduce((s, l) => s + (l.minutes ?? 0), 0);
   const upcoming = dates ?? [];
   const next = upcoming.find((d) => d.places_left === null || d.places_left > 0);
@@ -197,6 +199,13 @@ export default async function CoursePage({ params }: Props) {
                   </p>
                 )}
                 <p className="mt-2 text-sm text-muted">
+                  Our trainers are checked and trained like our care workers: see our{" "}
+                  <Link href="/safeguarding" className="font-semibold text-brand-700 underline">
+                    Safeguarding Statement
+                  </Link>
+                  .
+                </p>
+                <p className="mt-2 text-sm text-muted">
                   Every certificate has a number that employers can check on our{" "}
                   <Link href="/certificates/verify" className="font-semibold text-brand-700 underline">
                     certificate checker
@@ -305,6 +314,7 @@ export default async function CoursePage({ params }: Props) {
           </div>
         </div>
       </Section>
+      <Testimonials items={testimonials} eyebrow="Learner stories" title="What our learners say" tone="tint" max={3} />
     </>
   );
 }

@@ -8,7 +8,8 @@ import {
   Pathway,
   Section,
 } from "@/components/ui";
-import { getCourses, bannerFor } from "@/lib/content";
+import { Testimonials } from "@/components/Testimonials";
+import { getCourses, getTestimonials, bannerFor } from "@/lib/content";
 import { pathwayCourses } from "@/lib/pathway";
 import { STUDENT_PATHWAY } from "@/lib/site-copy";
 
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademyPage() {
-  const courses = await getCourses();
+  const [courses, testimonials] = await Promise.all([getCourses(), getTestimonials("academy")]);
   const signature = courses.filter((c) => c.is_signature);
   const others = courses.filter((c) => !c.is_signature);
   const pathway = pathwayCourses(courses);
@@ -109,6 +110,8 @@ export default async function AcademyPage() {
           </ol>
         </Section>
       )}
+
+      <Testimonials items={testimonials} eyebrow="Learner stories" title="What our learners say" />
 
       <Section
         id="student-programme"

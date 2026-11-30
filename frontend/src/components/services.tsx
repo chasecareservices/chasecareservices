@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ServiceCard } from "@/components/cards";
@@ -232,6 +233,13 @@ export async function ServiceDetail({ slug, group }: { slug: string; group: Serv
                   <dd className="font-medium text-brand-900">{steps.length} simple steps, starting with a free conversation</dd>
                 </div>
               </dl>
+              <p className="mt-4 rounded-xl bg-white p-3 text-sm leading-relaxed">
+                <strong className="text-brand-900">Safe, checked caregivers.</strong> Every caregiver is interviewed, reference- and background-checked and
+                trained before their first visit.{" "}
+                <Link href="/safeguarding" className="font-semibold text-brand-700 underline">
+                  Our safeguarding promise
+                </Link>
+              </p>
               <div className="mt-5 flex flex-col gap-3">
                 <ButtonLink href={enquiryHref}>{ctaLabel}</ButtonLink>
                 {group !== "diaspora" && (

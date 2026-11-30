@@ -2826,6 +2826,7 @@ export type Database = {
           quote: string;
           sort_order: number;
           status: Database["public"]["Enums"]["content_status"];
+          topic: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2840,6 +2841,7 @@ export type Database = {
           quote: string;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
+          topic?: string;
           updated_at?: string;
         };
         Update: {
@@ -2853,6 +2855,7 @@ export type Database = {
           quote?: string;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
+          topic?: string;
           updated_at?: string;
         };
         Relationships: [];

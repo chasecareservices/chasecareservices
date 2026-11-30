@@ -60,7 +60,7 @@ export default async function HomePage() {
     getPage("home"),
     getServices("care"),
     getCourses(),
-    getTestimonials(),
+    getTestimonials("care"),
     getPosts(undefined, 3),
   ]);
 
