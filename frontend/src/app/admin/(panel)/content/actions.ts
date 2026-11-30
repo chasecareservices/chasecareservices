@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
 import { UploadError, photoFromForm } from "@/lib/admin/media";
 import { getResource } from "@/lib/admin/resources";
+import { moveInList } from "@/lib/admin/reorder";
 import { friendlyDbError, readFields } from "@/lib/admin/values";
 
 export type SaveResult = { error: string } | undefined;
@@ -61,4 +62,29 @@ export async function deleteResource(formData: FormData): Promise<SaveResult> {
   if (error || !count) return { error: friendlyDbError(error) ?? "You don't have permission to delete this." };
   revalidatePath("/", "layout");
   redirect(`/admin/content/${resource.key}?deleted=1`);
+}
+
+/** Moves an item one place up or down in its list (within its group, e.g. Board or Team). */
+export async function moveResource(formData: FormData): Promise<void> {
+  const resource = getResource(String(formData.get("__resource") ?? ""));
+  const id = String(formData.get("__id") ?? "");
+  const direction = formData.get("direction") === "up" ? "up" : "down";
+  if (!resource || !UUID.test(id) || !resource.fields.some((f) => f.name === "sort_order")) redirect("/admin");
+  const staff = await requirePermission(`${resource.section}.edit`);
+  const groupCols = [...resource.order.map((o) => o.column).filter((c) => c !== "sort_order"), ...(resource.table === "navigation_items" ? ["parent_id"] : [])];
+  let query = staff.supabase.from(resource.table as "services").select(["id", "sort_order", ...groupCols].join(", "));
+  if (resource.exclude) query = query.neq(resource.exclude.column, resource.exclude.value);
+  const { data, error } = await query.limit(1000);
+  if (error) redirect(`/admin/content/${resource.key}?moveError=1`);
+  const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    sort_order: typeof r.sort_order === "number" ? r.sort_order : null,
+    group: groupCols.map((c) => String(r[c] ?? "")).join("|"),
+  }));
+  for (const u of moveInList(rows, id, direction)) {
+    const { error: e } = await staff.supabase.from(resource.table as "services").update({ sort_order: u.sort_order } as never).eq("id", u.id);
+    if (e) redirect(`/admin/content/${resource.key}?moveError=1`);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/admin/content/${resource.key}?moved=${id}#row-${id}`);
 }
