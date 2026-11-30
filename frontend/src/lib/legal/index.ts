@@ -1,13 +1,14 @@
 import { acceptableUsePolicy } from "./acceptable-use-policy";
 import { cookiePolicy } from "./cookie-policy";
 import { privacyPolicy } from "./privacy-policy";
+import { safeguardingStatement } from "./safeguarding";
 import { termsOfUse } from "./terms-of-use";
 import type { LegalBlock, LegalDocument } from "./types";
 
 export type { LegalBlock, LegalDocument, LegalSection } from "./types";
 
 /** In footer order. */
-export const LEGAL_DOCUMENTS: LegalDocument[] = [privacyPolicy, termsOfUse, acceptableUsePolicy, cookiePolicy];
+export const LEGAL_DOCUMENTS: LegalDocument[] = [privacyPolicy, termsOfUse, acceptableUsePolicy, cookiePolicy, safeguardingStatement];
 
 export function getLegalDocument(slug: string): LegalDocument | undefined {
   return LEGAL_DOCUMENTS.find((d) => d.slug === slug);
@@ -19,6 +20,7 @@ export const POLICY_LINKS: { phrase: string; href: string }[] = [
   { phrase: "Website Terms of Use", href: "/terms-of-service" },
   { phrase: "Acceptable Use Policy", href: "/acceptable-use-policy" },
   { phrase: "Cookie Policy", href: "/cookie-policy" },
+  { phrase: "Safeguarding Statement", href: "/safeguarding" },
   { phrase: "Contact page", href: "/contact" },
 ];
 

@@ -186,10 +186,13 @@ export const getPartners = cache(async (): Promise<Partner[]> => {
   return data ?? [];
 });
 
-export const getTestimonials = cache(async (): Promise<Testimonial[]> => {
+/** Published, consented testimonials. With a topic: that topic's plus the general ones. */
+export const getTestimonials = cache(async (topic?: "care" | "academy"): Promise<Testimonial[]> => {
   const db = getServerClient();
   if (!db) return [];
-  const { data, error } = await db.from("testimonials").select("*").order("sort_order");
+  let query = db.from("testimonials").select("*").order("sort_order");
+  if (topic) query = query.in("topic", [topic, "general"]);
+  const { data, error } = await query;
   logError("testimonials", error);
   return data ?? [];
 });

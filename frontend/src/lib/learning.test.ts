@@ -36,3 +36,14 @@ describe("progress", () => {
     expect(percent(0, 0)).toBe(0);
   });
 });
+
+describe("video files", () => {
+  it("recognises links straight to a video file", async () => {
+    const { videoFileUrl } = await import("./learning");
+    expect(videoFileUrl("https://media.example.org/lesson-1.mp4")).toBe("https://media.example.org/lesson-1.mp4");
+    expect(videoFileUrl("https://media.example.org/lesson-1.MP4?x=1")).toBe("https://media.example.org/lesson-1.MP4?x=1");
+    expect(videoFileUrl("http://media.example.org/lesson-1.mp4")).toBeNull();
+    expect(videoFileUrl("https://www.youtube.com/watch?v=abc")).toBeNull();
+    expect(videoFileUrl(null)).toBeNull();
+  });
+});

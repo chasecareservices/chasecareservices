@@ -139,3 +139,8 @@ html.a11y-no-motion *::after {
   transition: none !important;
   animation: none !important;
 }
+
+/* Links to a part of a page (e.g. /care-services#families) stop below the sticky header. */
+html {
+  scroll-padding-top: 7.5rem;
+}

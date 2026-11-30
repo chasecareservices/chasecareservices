@@ -22,6 +22,8 @@ describe("course registrations", () => {
     expect(courseRegistrationError("23505", "x")).toMatch(/already registered/);
     expect(courseRegistrationError("22023", "Consent is required")).toBe("Consent is required");
     expect(courseRegistrationError("P0002", undefined)).toMatch(/isn't open/);
+    expect(courseRegistrationError("P0002", "That date is no longer available. Please choose another date.")).toMatch(/another date/);
+    expect(courseRegistrationError("53400", undefined)).toMatch(/full/);
     expect(courseRegistrationError("XX000", "internal detail")).not.toMatch(/internal/);
   });
 });

@@ -18,24 +18,36 @@ import {
   courseRegistrationError,
   type LearnerType,
 } from "@/lib/course-registrations";
+import { DELIVERY_LABEL, placesLabel, sessionDates } from "@/lib/course-sessions";
 import { getBrowserClient } from "@/lib/supabase/client";
+
+export type CourseDate = {
+  id: string;
+  starts_on: string;
+  ends_on: string | null;
+  time_text: string | null;
+  location: string | null;
+  delivery: string;
+  places_left: number | null;
+};
 
 type Props = {
   course: { id: string; slug: string; title: string; delivery_mode: string };
   initialType?: LearnerType;
+  dates?: CourseDate[];
+  initialDate?: string;
+  /** Came from "Join the waiting list" on a full date. */
+  waitlist?: boolean;
 };
 
 /** Register for one Academy course. */
-export function CourseRegistrationForm({
-  course,
-  initialType = "individual",
-}: Props) {
+export function CourseRegistrationForm({ course, initialType = "individual", dates = [], initialDate, waitlist = false }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<LearnerType>(initialType);
-  const [done, setDone] = useState<null | { first: string; email: boolean }>(
-    null,
-  );
+  const [done, setDone] = useState<null | { first: string; email: boolean; date: string | null }>(null);
+  const open = (d: CourseDate) => d.places_left === null || d.places_left > 0;
+  const [date, setDate] = useState<string>(() => (initialDate && dates.some((d) => d.id === initialDate && open(d)) ? initialDate : ""));
   const modes = attendOptions(course.delivery_mode);
   const doneRef = useRef<HTMLDivElement>(null);
   // Bring the confirmation into view (and to screen readers) once the form is replaced.
@@ -86,13 +98,15 @@ export function CourseRegistrationForm({
           location: formValue(form, "location") || undefined,
           needs: formValue(form, "needs") || undefined,
           website: formValue(form, "website") || undefined,
+          session: date || undefined,
         },
       );
       if (err) setError(courseRegistrationError(err.code, err.message));
       else {
         if (typeof data === "string")
           await confirmCourseRegistration(data).catch(() => undefined);
-        setDone({ first: name.split(/\s+/)[0] ?? "", email: !!email });
+        const chosen = dates.find((d) => d.id === date);
+        setDone({ first: name.split(/\s+/)[0] ?? "", email: !!email, date: chosen ? sessionDates(chosen.starts_on, chosen.ends_on) : null });
       }
     } catch {
       setError(
@@ -121,7 +135,8 @@ export function CourseRegistrationForm({
           registered!
         </h2>
         <p className="mt-3 text-muted">
-          We&apos;ve received your registration for {course.title}.
+          We&apos;ve received your registration for {course.title}
+          {done.date ? <> on <strong className="text-brand-900">{done.date}</strong></> : null}.
         </p>
         <ol className="mx-auto mt-6 max-w-md space-y-2 text-left text-sm text-ink">
           {done.email && (
@@ -155,6 +170,43 @@ export function CourseRegistrationForm({
   return (
     <form onSubmit={onSubmit} className="relative space-y-6" noValidate={false}>
       <Honeypot />
+
+      {dates.length > 0 && (
+        <fieldset>
+          <legend className="text-sm font-semibold text-brand-900">Choose a date</legend>
+          {waitlist && (
+            <p className="mt-1 rounded-xl bg-accent-50 p-3 text-sm text-ink">
+              That date is full. Choose another date below, or &ldquo;Any date&rdquo; and we&apos;ll put you on the waiting list and contact you if a place comes up.
+            </p>
+          )}
+          <div className="mt-2 grid gap-2">
+            {dates.map((d) => {
+              const left = placesLabel(d.places_left);
+              const isOpen = open(d);
+              return (
+                <label
+                  key={d.id}
+                  className={`flex min-h-12 items-start gap-3 rounded-xl border px-4 py-3 ${isOpen ? "cursor-pointer border-brand-100 bg-white has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50" : "cursor-not-allowed border-gray-200 bg-gray-50 text-muted"}`}
+                >
+                  <input type="radio" name="session" value={d.id} disabled={!isOpen} checked={date === d.id} onChange={() => setDate(d.id)} className="mt-0.5 h-5 w-5 flex-none accent-brand-800" />
+                  <span>
+                    <span className="block font-semibold text-brand-900">{sessionDates(d.starts_on, d.ends_on)}</span>
+                    <span className="block text-xs text-muted">{[d.time_text, DELIVERY_LABEL[d.delivery], d.location].filter(Boolean).join(" · ")}</span>
+                    {left && <span className={`block text-xs font-semibold ${isOpen ? "text-green-800" : "text-red-800"}`}>{left}</span>}
+                  </span>
+                </label>
+              );
+            })}
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-brand-100 bg-white px-4 py-3 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50">
+              <input type="radio" name="session" value="" checked={date === ""} onChange={() => setDate("")} className="h-5 w-5 flex-none accent-brand-800" />
+              <span>
+                <span className="block font-semibold text-brand-900">Any date / not sure yet</span>
+                <span className="block text-xs text-muted">We&apos;ll contact you about the dates that suit you{waitlist ? ", or a place on the waiting list" : ""}.</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      )}
 
       <fieldset>
         <legend className="text-sm font-semibold text-brand-900">

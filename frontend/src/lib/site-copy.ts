@@ -193,7 +193,7 @@ export const PAGE_COPY: Record<string, PageCopy> = {
       },
     ],
     ctas: [
-      { label: "Apply now", href: "/register/worker" },
+      { label: "Apply to Join the Caregiver Network", href: "/register/worker" },
       { label: "Explore our training", href: "/academy" },
     ],
   },

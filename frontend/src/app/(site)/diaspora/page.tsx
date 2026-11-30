@@ -20,7 +20,7 @@ export default async function DiasporaPage() {
         eyebrow="Diaspora Services"
         title="Care From Anywhere in the World"
         intro="Your loved one may be in Ghana while you are thousands of miles away. Chase Care Services helps families stay connected to their loved one's care through trusted, professional services and regular communication."
-        actions={<ButtonLink href="/register/client?abroad=1">I Live Abroad — Arrange Care in Ghana</ButtonLink>}
+        actions={<ButtonLink href="/register/client?abroad=1">Arrange Care from Abroad</ButtonLink>}
       />
       <Section
         eyebrow="Back home"

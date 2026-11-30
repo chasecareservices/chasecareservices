@@ -3,18 +3,21 @@ import { enrolMyself } from "@/app/learn/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { CERT_TYPE_LABEL, formatHours, percent } from "@/lib/learning";
 import { requireLearner } from "@/lib/learn/session";
+import { PrintButton } from "@/components/learn/PrintButton";
+import { recommendNext } from "@/lib/pathway";
 
 export const metadata = { title: "My learning" };
 
 export default async function LearnHome() {
   const learner = await requireLearner();
   const sb = learner.supabase;
-  const [{ data: enrolments }, { data: certs }, { data: open }] = await Promise.all([
-    sb.from("course_enrolments").select("id, status, completed_at, course:courses(id, slug, title, summary, cpd_hours)").eq("user_id", learner.user.id).neq("status", "withdrawn"),
+  const [{ data: enrolments }, { data: certs }, { data: open }, { data: catalogue }] = await Promise.all([
+    sb.from("course_enrolments").select("id, status, completed_at, theory_passed_at, practical_passed_at, course:courses(id, slug, title, summary, cpd_hours, practical_required)").eq("user_id", learner.user.id).neq("status", "withdrawn"),
     sb.from("certificates").select("number, course_title, certification_type, cpd_hours, completed_on, revoked_at").eq("user_id", learner.user.id).order("completed_on", { ascending: false }),
     sb.from("courses").select("id, slug, title, summary, cpd_hours, duration_text").eq("status", "published").eq("online_enabled", true).eq("self_enrol", true).order("sort_order"),
+    sb.from("courses").select("id, slug, title, summary, pathway_step, next_course_id").eq("status", "published"),
   ]);
-  type C = { id: string; slug: string; title: string; summary: string | null; cpd_hours: number | null };
+  type C = { id: string; slug: string; title: string; summary: string | null; cpd_hours: number | null; practical_required: boolean };
   const mine = (enrolments ?? []).map((e) => ({ ...e, course: e.course as unknown as C })).filter((e) => e.course);
   const courseIds = mine.map((e) => e.course.id);
   const [{ data: lessons }, { data: progress }] = courseIds.length
@@ -31,6 +34,11 @@ export default async function LearnHome() {
   const valid = (certs ?? []).filter((c) => !c.revoked_at);
   const cpd = valid.reduce((s, c) => s + Number(c.cpd_hours ?? 0), 0);
   const available = (open ?? []).filter((c) => !courseIds.includes(c.id));
+  const suggestions = recommendNext(
+    catalogue ?? [],
+    mine.map((m) => m.course.id),
+    mine.filter((m) => m.status === "completed").map((m) => m.course.id),
+  ).filter((c) => !available.some((a) => a.id === c.id));
 
   return (
     <div className="space-y-10">
@@ -67,7 +75,11 @@ export default async function LearnHome() {
                     </Link>
                   </h3>
                   <p className="text-sm text-muted">
-                    {e.status === "completed" ? "Completed ✓" : `${s.done} of ${s.total} lessons done`}
+                    {e.status === "completed"
+                      ? "Completed ✓"
+                      : e.theory_passed_at && e.course.practical_required && !e.practical_passed_at
+                        ? "Theory passed ✓ · practical assessment to do"
+                        : `${s.done} of ${s.total} lessons done`}
                     {e.course.cpd_hours ? ` · ${formatHours(Number(e.course.cpd_hours))} CPD` : ""}
                   </p>
                   <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${e.course.title} progress`}>
@@ -104,8 +116,32 @@ export default async function LearnHome() {
         </section>
       )}
 
+      {suggestions.length > 0 && (
+        <section aria-labelledby="next-h">
+          <h2 id="next-h" className="text-2xl font-bold text-brand-900">Recommended next</h2>
+          <p className="mt-1 text-sm text-muted">The next steps on the ChaseCare learning pathway.</p>
+          <ul className="mt-4 grid gap-4 md:grid-cols-2">
+            {suggestions.map((c) => (
+              <li key={c.id} className="relative rounded-2xl bg-white p-5 ring-1 ring-brand-100 hover:ring-brand-400">
+                {c.pathway_step && <p className="text-xs font-bold uppercase tracking-wide text-accent-700">Pathway step {c.pathway_step}</p>}
+                <h3 className="text-lg font-bold text-brand-900">
+                  <Link href={`/academy/${c.slug}`} className="after:absolute after:inset-0">
+                    {c.title}
+                  </Link>
+                </h3>
+                {c.summary && <p className="mt-1 text-sm">{c.summary}</p>}
+                <p className="mt-3 text-sm font-semibold text-brand-700">See dates and register →</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="certs-h">
-        <h2 id="certs-h" className="text-2xl font-bold text-brand-900">My certificates</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="certs-h" className="text-2xl font-bold text-brand-900">My certificates &amp; CPD record</h2>
+          {valid.length > 0 && <PrintButton>Print or save my CPD record</PrintButton>}
+        </div>
         {certs?.length ? (
           <ul className="mt-4 divide-y divide-brand-100 rounded-2xl bg-white ring-1 ring-brand-100">
             {certs.map((c) => (
@@ -129,6 +165,12 @@ export default async function LearnHome() {
           </ul>
         ) : (
           <p className="mt-4 text-muted">Certificates appear here when you complete a course.</p>
+        )}
+        {valid.length > 0 && (
+          <p className="mt-3 text-sm text-brand-900">
+            <strong>Total CPD: {cpd ? formatHours(cpd) : "0 hours"}</strong> from {valid.length} {valid.length === 1 ? "certificate" : "certificates"}. Employers can check any
+            certificate number at chasecareservices.org/certificates/verify.
+          </p>
         )}
       </section>
     </div>

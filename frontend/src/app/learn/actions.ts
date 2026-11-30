@@ -59,5 +59,5 @@ export async function submitAssessment(formData: FormData): Promise<Result> {
   }
   const r = data?.[0];
   revalidatePath("/learn", "layout");
-  redirect(`/learn/courses/${slug}/assessment?score=${r?.score ?? 0}&total=${r?.total ?? 0}&passed=${r?.passed ? 1 : 0}&mark=${r?.pass_mark ?? 0}`);
+  redirect(`/learn/courses/${slug}/assessment?score=${r?.score ?? 0}&total=${r?.total ?? 0}&passed=${r?.passed ? 1 : 0}&mark=${r?.pass_mark ?? 0}${r?.practical_pending ? "&practical=1" : ""}`);
 }

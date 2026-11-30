@@ -21,7 +21,14 @@ export async function saveLearningSettings(formData: FormData): Promise<Result> 
   if (cpd !== null && (!Number.isFinite(cpd) || cpd < 0 || cpd > 999)) return { error: "CPD hours must be a number, e.g. 3 or 1.5." };
   const { error } = await staff.supabase
     .from("courses")
-    .update({ online_enabled: formData.get("online_enabled") === "on", self_enrol: formData.get("self_enrol") === "on", pass_mark: pass, cpd_hours: cpd })
+    .update({
+      online_enabled: formData.get("online_enabled") === "on",
+      self_enrol: formData.get("self_enrol") === "on",
+      pass_mark: pass,
+      cpd_hours: cpd,
+      practical_required: formData.get("practical_required") === "on",
+      practical_description: text(formData, "practical_description", 1000),
+    })
     .eq("id", id);
   if (error) return { error: "Couldn't save. Please try again." };
   revalidatePath("/", "layout");
@@ -35,11 +42,12 @@ export async function saveLesson(formData: FormData): Promise<Result> {
   const title = text(formData, "title", 200);
   const video = text(formData, "video_url", 500);
   const resource = text(formData, "resource_url", 500);
+  const captions = text(formData, "captions_url", 500);
   const minutesRaw = String(formData.get("minutes") ?? "").trim();
   const sortRaw = String(formData.get("sort_order") ?? "").trim();
   if (!UUID.test(course) || (lesson && !UUID.test(lesson))) return { error: "Something went wrong. Please reload the page." };
   if (!title || title.length < 2) return { error: "Give the lesson a title." };
-  if ((video && !/^https:\/\//i.test(video)) || (resource && !/^https:\/\//i.test(resource))) return { error: "Links must start with https://" };
+  if ([video, resource, captions].some((u) => u && !/^https:\/\//i.test(u))) return { error: "Links must start with https://" };
   const minutes = minutesRaw ? Number(minutesRaw) : null;
   if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 600)) return { error: "Minutes must be a whole number between 1 and 600." };
   const values = {
@@ -51,6 +59,8 @@ export async function saveLesson(formData: FormData): Promise<Result> {
     resource_label: text(formData, "resource_label", 120),
     minutes,
     published: formData.get("published") === "on",
+    transcript: text(formData, "transcript", 60000),
+    captions_url: captions,
   };
   if (lesson) {
     const { error } = await staff.supabase.from("course_lessons").update({ ...values, ...(sortRaw ? { sort_order: Number(sortRaw) || 0 } : {}) }).eq("id", lesson).eq("course_id", course);
@@ -88,7 +98,21 @@ export async function saveQuestion(formData: FormData): Promise<Result> {
   if (filled.length < 2) return { error: "Give at least two answers." };
   const correct = filled.findIndex((x) => x.i === correctRaw);
   if (correct < 0) return { error: "Choose which answer is correct." };
-  const values = { question, options: filled.map((x) => x.o), correct_option: correct, explanation: text(formData, "explanation", 1000), sort_order: Number(formData.get("sort_order") ?? 0) || 0 };
+  const lessonId = String(formData.get("lesson_id") ?? "");
+  if (lessonId) {
+    if (!UUID.test(lessonId)) return { error: "Something went wrong. Please reload the page." };
+    const { data: l } = await staff.supabase.from("course_lessons").select("id").eq("id", lessonId).eq("course_id", course).maybeSingle();
+    if (!l) return { error: "That lesson isn't part of this course." };
+  }
+  const values = {
+    question,
+    options: filled.map((x) => x.o),
+    correct_option: correct,
+    explanation: text(formData, "explanation", 1000),
+    scenario: text(formData, "scenario", 2000),
+    lesson_id: lessonId || null,
+    sort_order: Number(formData.get("sort_order") ?? 0) || 0,
+  };
   const { error } = qid
     ? await staff.supabase.from("course_quiz_questions").update(values).eq("id", qid).eq("course_id", course)
     : await staff.supabase.from("course_quiz_questions").insert({ ...values, course_id: course });
@@ -179,4 +203,85 @@ export async function revokeCertificate(formData: FormData): Promise<Result> {
   if (error) return { error: "Couldn't save. Please try again." };
   revalidatePath("/admin/learning/certificates");
   redirect(`/admin/learning/certificates?saved=${undo ? "restored" : "revoked"}`);
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SESSION_STATUSES = ["open", "closed", "cancelled"];
+const DELIVERIES = ["in_person", "online", "blended"];
+
+/** Add or change a course date. */
+export async function saveSession(formData: FormData): Promise<Result> {
+  const sessionId = String(formData.get("session_id") ?? "");
+  const staff = await requirePermission(sessionId ? "academy.edit" : "academy.create");
+  const course = String(formData.get("course") ?? "");
+  if (!UUID.test(course) || (sessionId && !UUID.test(sessionId))) return { error: "Something went wrong. Please reload the page." };
+  const startsOn = String(formData.get("starts_on") ?? "");
+  const endsOn = String(formData.get("ends_on") ?? "");
+  if (!DATE.test(startsOn)) return { error: "Choose the start date." };
+  if (endsOn && (!DATE.test(endsOn) || endsOn < startsOn)) return { error: "The end date must be on or after the start date." };
+  const placesRaw = String(formData.get("places") ?? "").trim();
+  const places = placesRaw ? Number(placesRaw) : null;
+  if (places !== null && (!Number.isInteger(places) || places < 1 || places > 500)) return { error: "Places must be a whole number from 1 to 500, or empty for no limit." };
+  const trainer = String(formData.get("trainer_id") ?? "");
+  const status = String(formData.get("status") ?? "open");
+  const delivery = String(formData.get("delivery") ?? "in_person");
+  if (!SESSION_STATUSES.includes(status) || !DELIVERIES.includes(delivery) || (trainer && !UUID.test(trainer))) return { error: "Something went wrong. Please reload the page." };
+  const row = {
+    course_id: course,
+    starts_on: startsOn,
+    ends_on: endsOn || null,
+    time_text: text(formData, "time_text", 120),
+    location: text(formData, "location", 300),
+    delivery,
+    places,
+    trainer_id: trainer || null,
+    status,
+    note: text(formData, "note", 300),
+  };
+  const { error } = sessionId
+    ? await staff.supabase.from("course_sessions").update(row).eq("id", sessionId).eq("course_id", course)
+    : await staff.supabase.from("course_sessions").insert(row);
+  if (error) return { error: "Couldn't save the date. Please try again." };
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, sessionId ? "date" : "date-added", "#dates");
+}
+
+export async function deleteSession(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("academy.delete");
+  const course = String(formData.get("course") ?? "");
+  const sessionId = String(formData.get("session_id") ?? "");
+  if (!UUID.test(course) || !UUID.test(sessionId)) return { error: "Something went wrong. Please reload the page." };
+  const { error } = await staff.supabase.from("course_sessions").delete().eq("id", sessionId).eq("course_id", course);
+  if (error) return { error: "Couldn't delete the date. Please try again." };
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, "date-deleted", "#dates");
+}
+
+/** Which trainers teach this course (shown with their profiles on the course page). */
+export async function saveCourseTrainers(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("academy.edit");
+  const course = String(formData.get("course") ?? "");
+  if (!UUID.test(course)) return { error: "Something went wrong. Please reload the page." };
+  const chosen = formData.getAll("trainer").map(String).filter((t) => UUID.test(t)).slice(0, 20);
+  const { error: delError } = await staff.supabase.from("course_trainers").delete().eq("course_id", course);
+  if (delError) return { error: "Couldn't save the trainers. Please try again." };
+  if (chosen.length) {
+    const { error } = await staff.supabase.from("course_trainers").insert(chosen.map((trainer_id, i) => ({ course_id: course, trainer_id, sort_order: i })));
+    if (error) return { error: "Couldn't save the trainers. Please try again." };
+  }
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, "trainers", "#trainers");
+}
+
+/** A trainer records a learner's practical assessment: passed (issues the certificate once the theory is passed too) or not yet. */
+export async function recordPractical(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("academy.edit");
+  const course = String(formData.get("course") ?? "");
+  const enrolment = String(formData.get("enrolment") ?? "");
+  const passed = formData.get("result") === "passed";
+  if (!UUID.test(course) || !UUID.test(enrolment)) return { error: "Something went wrong. Please reload the page." };
+  const { data, error } = await staff.supabase.rpc("record_practical", { enrolment, passed, note: text(formData, "note", 1000) ?? undefined });
+  if (error) return { error: error.code === "55000" ? error.message : "Couldn't save the practical result. Please try again." };
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, passed ? (data ? "practical-certified" : "practical-passed") : "practical-not-yet", "#learners");
 }

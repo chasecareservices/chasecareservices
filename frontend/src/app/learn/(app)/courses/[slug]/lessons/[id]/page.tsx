@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { finishLesson } from "@/app/learn/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { videoEmbedUrl } from "@/lib/learning";
+import { KnowledgeCheck } from "@/components/learn/KnowledgeCheck";
+import { videoEmbedUrl, videoFileUrl } from "@/lib/learning";
 import { requireLearner } from "@/lib/learn/session";
 
 export const metadata = { title: "Lesson" };
@@ -15,7 +16,7 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   const { data: course } = await sb.from("courses").select("id, slug, title").eq("slug", slug).maybeSingle();
   if (!course) notFound();
   const [{ data: lessons }, { data: progress }] = await Promise.all([
-    sb.from("course_lessons").select("id, section, title, body, video_url, resource_url, resource_label, minutes").eq("course_id", course.id).order("sort_order").order("created_at"),
+    sb.from("course_lessons").select("id, section, title, body, video_url, resource_url, resource_label, minutes, transcript, captions_url").eq("course_id", course.id).order("sort_order").order("created_at"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", learner.user.id),
   ]);
   const list = lessons ?? [];
@@ -26,6 +27,8 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
   const prev = list[i - 1];
   const done = new Set((progress ?? []).map((p) => p.lesson_id));
   const video = videoEmbedUrl(lesson.video_url);
+  const file = videoFileUrl(lesson.video_url);
+  const { data: checks } = await sb.rpc("lesson_checks", { lesson: lesson.id });
 
   return (
     <article>
@@ -54,12 +57,36 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
           />
         </div>
       )}
-      {lesson.video_url && !video && (
+      {file && (
+        <div className="mt-6 overflow-hidden rounded-2xl bg-black">
+          <video controls preload="metadata" playsInline className="aspect-video w-full" crossOrigin={lesson.captions_url ? "anonymous" : undefined}>
+            <source src={file} />
+            {lesson.captions_url && <track kind="captions" src={lesson.captions_url} srcLang="en" label="English" default />}
+          </video>
+        </div>
+      )}
+      {lesson.video_url && !video && !file && (
         <p className="mt-6">
           <a href={lesson.video_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">
             Watch the video<span className="sr-only"> (opens in a new tab)</span>
           </a>
         </p>
+      )}
+
+      {lesson.transcript && (
+        <details className="mt-3 max-w-3xl rounded-xl bg-brand-50 p-4">
+          <summary className="cursor-pointer font-semibold text-brand-800">Read the video transcript</summary>
+          <div className="mt-3 space-y-3 text-base leading-relaxed">
+            {lesson.transcript
+              .split(/\n\s*\n/)
+              .filter((p) => p.trim())
+              .map((p, k) => (
+                <p key={k} className="whitespace-pre-line">
+                  {p.trim()}
+                </p>
+              ))}
+          </div>
+        </details>
       )}
 
       <div className="mt-6 max-w-3xl space-y-4 text-lg leading-relaxed">
@@ -81,6 +108,8 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
           </a>
         </p>
       )}
+
+      <KnowledgeCheck questions={checks ?? []} />
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-brand-100 pt-6">
         {prev ? (

@@ -89,6 +89,35 @@ function HeroVideo({
   );
 }
 
+/** The eyebrow, heading, text and buttons of one slide. */
+function SlideText({ slide, first, compact = false }: { slide: HeroSlide; first: boolean; compact?: boolean }) {
+  const Heading = first ? "h1" : "h2";
+  return (
+    <>
+      {slide.eyebrow && <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-400">{slide.eyebrow}</p>}
+      <Heading
+        className={`max-w-3xl font-bold leading-tight tracking-tight ${compact ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl"}`}
+      >
+        {slide.heading}
+      </Heading>
+      <p className={`max-w-xl leading-relaxed text-brand-100 ${compact ? "mt-4 text-base sm:text-lg lg:mt-6" : "mt-6 text-lg"}`}>{slide.text}</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        {slide.buttons.map((b, bi) => (
+          <Link
+            key={b.href + b.label}
+            href={b.href}
+            className={`inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
+              bi === 0 ? "bg-accent-500 text-brand-950 hover:bg-accent-400" : "bg-white text-brand-800 hover:bg-brand-50"
+            }`}
+          >
+            {b.label}
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /**
  * Full-width homepage slider. Fades between slides, pauses while the visitor hovers,
  * focuses or switches tab, and never moves on its own for people who prefer reduced motion.
@@ -199,7 +228,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       }}
     >
       <div
-        className={`relative sm:min-h-[38rem] lg:min-h-[40rem] ${hasVideo ? "min-h-[calc(56.25vw+31rem)]" : "min-h-[34rem]"}`}
+        className={`relative ${hasVideo ? "min-h-[calc(56.25vw+31rem)] sm:min-h-[calc(56.25vw+26rem)] lg:min-h-[40rem]" : "min-h-[34rem] sm:min-h-[38rem] lg:min-h-[40rem]"}`}
       >
         {slides.map((slide, i) => {
           const active = i === index;
@@ -213,124 +242,61 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               inert={!active}
               className={`absolute inset-0 transition-opacity duration-1000 ease-out ${active ? "z-10 opacity-100" : "z-0 opacity-0"}`}
             >
-              {/* Phones: a video slide shows the whole video (uncropped) at the top, with the text below it.
-                  Larger screens: the picture or video fills the slide behind the text. */}
-              <div
-                className={
-                  slide.video
-                    ? "absolute inset-x-0 top-0 aspect-video overflow-hidden sm:inset-0 sm:aspect-auto"
-                    : "absolute inset-0"
-                }
-              >
-                <FillPhoto
-                  image={slide.image}
-                  sizes="100vw"
-                  priority={i === 0}
-                  variant={i}
-                  watermark={false}
-                />
-                {slide.video && !reducedMotion && (
-                  <HeroVideo
-                    video={slide.video}
-                    playing={active}
-                    loop={count < 2}
-                    sound={sound}
-                    focus={slide.image.focus}
-                    onEnded={onVideoEnded}
-                    onFailed={onVideoFailed}
-                    onSoundBlocked={onSoundBlocked}
-                  />
-                )}
-                {/* Phones: blend the bottom of the video into the purple text area. */}
-                {slide.video && (
-                  <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-transparent to-brand-900 sm:hidden" />
-                )}
-              </div>
-              {/* Purple tint so white text is always readable over any photo. */}
-              <div
-                className={`absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-brand-800/20 ${slide.video ? "hidden sm:block" : ""}`}
-              />
-              {/* On phones the text covers the whole picture, so darken all of it (a video sits above the text instead). */}
-              {!slide.video && (
-                <div className="absolute inset-0 bg-brand-950/55 sm:hidden" />
-              )}
-              <div
-                className={`relative mx-auto flex h-full max-w-6xl flex-col px-4 pb-20 sm:min-h-[38rem] sm:justify-center sm:px-6 sm:pt-14 lg:min-h-[40rem] lg:px-8 ${
-                  slide.video
-                    ? "pt-[calc(56.25vw+1rem)]"
-                    : "min-h-[34rem] justify-center pt-14"
-                }`}
-              >
-                {slide.eyebrow && (
-                  <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-accent-400">
-                    {slide.eyebrow}
-                  </p>
-                )}
-                {i === 0 ? (
-                  <h1
-                    className={`max-w-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl ${slide.video ? "text-3xl" : "text-4xl"}`}
-                  >
-                    {slide.heading}
-                  </h1>
-                ) : (
-                  <h2
-                    className={`max-w-3xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl ${slide.video ? "text-3xl" : "text-4xl"}`}
-                  >
-                    {slide.heading}
-                  </h2>
-                )}
-                <p
-                  className={`max-w-xl leading-relaxed text-brand-100 sm:mt-6 sm:text-lg ${slide.video ? "mt-4 text-base" : "mt-6 text-lg"}`}
-                >
-                  {slide.text}
-                </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  {slide.buttons.map((b, bi) => (
-                    <Link
-                      key={b.href + b.label}
-                      href={b.href}
-                      className={`inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                        bi === 0
-                          ? "bg-accent-500 text-brand-950 hover:bg-accent-400"
-                          : "bg-white text-brand-800 hover:bg-brand-50"
-                      }`}
-                    >
-                      {b.label}
-                    </Link>
-                  ))}
+              {slide.video ? (
+                /* Video slides: the whole video is always shown, never cropped or tinted.
+                   Phones and tablets: video on top, text below. Laptops and big screens: text left, video right. */
+                <div className="absolute inset-0 bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800">
+                  <div className="relative mx-auto grid h-full max-w-6xl content-start lg:grid-cols-[1fr_1.4fr] lg:content-center lg:items-center lg:gap-10 lg:px-8 lg:pb-16 lg:pt-10">
+                    <div className="relative aspect-video w-full overflow-hidden bg-brand-950 lg:order-2 lg:rounded-3xl lg:shadow-2xl lg:ring-1 lg:ring-white/15">
+                      <FillPhoto image={slide.image} sizes="(min-width: 1024px) 50vw, 100vw" priority={i === 0} variant={i} watermark={false} />
+                      {!reducedMotion && (
+                        <HeroVideo
+                          video={slide.video}
+                          playing={active}
+                          loop={count < 2}
+                          sound={sound}
+                          focus="50% 50%"
+                          onEnded={onVideoEnded}
+                          onFailed={onVideoFailed}
+                          onSoundBlocked={onSoundBlocked}
+                        />
+                      )}
+                      {/* Phones and tablets: blend the bottom of the video into the text area. */}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-b from-transparent to-brand-950/80 lg:hidden" />
+                      {!reducedMotion && !videoFailed && (
+                        <button
+                          type="button"
+                          onClick={() => setSound((on) => !on)}
+                          aria-pressed={sound}
+                          aria-label={sound ? "Turn the video sound off" : "Turn the video sound on"}
+                          className="absolute bottom-3 right-3 z-20 flex min-h-11 items-center gap-2 rounded-full bg-brand-950/75 px-4 text-sm font-semibold text-white ring-1 ring-white/40 backdrop-blur hover:bg-brand-950/90"
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                            {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6m0-6-5 6" />}
+                          </svg>
+                          {sound ? "Sound on" : "Turn sound on"}
+                        </button>
+                      )}
+                    </div>
+                    <div className="px-4 pb-24 pt-5 sm:px-6 lg:order-1 lg:p-0">
+                      <SlideText slide={slide} first={i === 0} compact />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              {slide.video && !reducedMotion && !videoFailed && (
-                <button
-                  type="button"
-                  onClick={() => setSound((on) => !on)}
-                  aria-pressed={sound}
-                  aria-label={
-                    sound
-                      ? "Turn the video sound off"
-                      : "Turn the video sound on"
-                  }
-                  className="absolute right-3 top-[calc(56.25vw-3.5rem)] z-20 flex min-h-11 items-center gap-2 rounded-full bg-brand-950/75 px-4 text-sm font-semibold text-white ring-1 ring-white/40 backdrop-blur hover:bg-brand-950/90 sm:bottom-24 sm:right-6 sm:top-auto lg:right-8"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M11 5 6 9H3v6h3l5 4V5z" />
-                    {sound ? (
-                      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-                    ) : (
-                      <path d="m16 9 5 6m0-6-5 6" />
-                    )}
-                  </svg>
-                  {sound ? "Sound on" : "Turn sound on"}
-                </button>
+              ) : (
+                <>
+                  <div className="absolute inset-0">
+                    <FillPhoto image={slide.image} sizes="100vw" priority={i === 0} variant={i} watermark={false} />
+                  </div>
+                  {/* Purple tint so white text is always readable over any photo. */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-900/70 to-brand-800/20" />
+                  {/* On phones the text covers the whole picture, so darken all of it. */}
+                  <div className="absolute inset-0 bg-brand-950/55 sm:hidden" />
+                  <div className="relative mx-auto flex h-full min-h-[34rem] max-w-6xl flex-col justify-center px-4 pb-20 pt-14 sm:min-h-[38rem] sm:px-6 lg:min-h-[40rem] lg:px-8">
+                    <SlideText slide={slide} first={i === 0} />
+                  </div>
+                </>
               )}
             </div>
           );

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteLesson, deleteQuestion, enrolLearner, saveLearningSettings, saveLesson, saveQuestion, setEnrolmentStatus } from "../actions";
+import { deleteLesson, deleteQuestion, deleteSession, enrolLearner, recordPractical, saveCourseTrainers, saveLearningSettings, saveLesson, saveQuestion, saveSession, setEnrolmentStatus } from "../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { LessonFields, QuestionFields } from "@/components/admin/LessonFields";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
+import { SessionFields } from "@/components/admin/SessionFields";
+import { sessionDates } from "@/lib/course-sessions";
 import { requirePermission } from "@/lib/admin/session";
 import { groupBySection, percent } from "@/lib/learning";
 
-export const metadata = { title: "Online course" };
+export const metadata = { title: "Course" };
 
 const SAVED: Record<string, string> = {
   settings: "Settings saved.",
@@ -21,6 +23,13 @@ const SAVED: Record<string, string> = {
   enrolled: "Enrolled. They already had an account, so they've been emailed that the course is ready.",
   withdrawn: "Learner withdrawn from the course.",
   reenrolled: "Learner enrolled again.",
+  date: "Date saved.",
+  "date-added": "Date added. It now shows on the course page.",
+  "date-deleted": "Date deleted.",
+  trainers: "Trainers saved.",
+  "practical-certified": "Practical signed off. The course is complete and the certificate has been issued.",
+  "practical-passed": "Practical signed off. The certificate will be issued as soon as they pass the theory.",
+  "practical-not-yet": "Practical result saved as \u201cnot yet\u201d. The certificate is held back until it's signed off.",
 };
 
 export default async function LearningCourseAdmin({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -30,12 +39,22 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sb = staff.supabase;
   const [{ data: c }, { data: lessons }, { data: questions }, { data: enrolments }] = await Promise.all([
-    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount").eq("id", id).maybeSingle(),
+    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount, practical_required, practical_description").eq("id", id).maybeSingle(),
     sb.from("course_lessons").select("*").eq("course_id", id).order("sort_order").order("created_at"),
     sb.from("course_quiz_questions").select("*").eq("course_id", id).order("sort_order").order("created_at"),
-    sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at").eq("course_id", id).order("enrolled_at", { ascending: false }),
+    sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at, theory_passed_at, practical_passed_at, practical_note").eq("course_id", id).order("enrolled_at", { ascending: false }),
   ]);
   if (!c) notFound();
+  const [{ data: sessions }, { data: trainers }, { data: linked }, { data: sessionRegs }] = await Promise.all([
+    sb.from("course_sessions").select("*").eq("course_id", id).order("starts_on"),
+    sb.from("team_members").select("id, full_name, position, status").eq("kind", "trainer").order("sort_order").order("full_name"),
+    sb.from("course_trainers").select("trainer_id").eq("course_id", id),
+    sb.from("course_registrations").select("session_id, group_size, status").eq("course_id", id).not("session_id", "is", null).neq("status", "cancelled"),
+  ]);
+  const taken = (sid: string) => (sessionRegs ?? []).filter((r) => r.session_id === sid).reduce((n, r) => n + r.group_size, 0);
+  const linkedIds = new Set((linked ?? []).map((l) => l.trainer_id));
+  const trainerName = new Map((trainers ?? []).map((t) => [t.id, t.full_name]));
+  const today = new Date().toISOString().slice(0, 10);
   const userIds = (enrolments ?? []).map((e) => e.user_id);
   const enrolIds = (enrolments ?? []).map((e) => e.id);
   const lessonIds = (lessons ?? []).filter((l) => l.published).map((l) => l.id);
@@ -47,6 +66,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
         sb.from("certificates").select("enrolment_id, number, revoked_at").in("enrolment_id", enrolIds),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const lessonChoices = (lessons ?? []).map((l) => ({ id: l.id, title: l.title }));
   const canEdit = staff.can("academy.edit");
   const canCreate = staff.can("academy.create");
   const canDelete = staff.can("academy.delete");
@@ -55,7 +75,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
     <>
       <p className="mb-4">
         <Link href="/admin/learning" className="text-sm font-medium text-brand-700 underline">
-          ← Online learning
+          ← Courses &amp; learning
         </Link>
       </p>
       {saved && SAVED[saved] && <Notice>{SAVED[saved]}</Notice>}
@@ -102,12 +122,132 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                   </label>
                 </div>
               </div>
+              <div className="mt-4 rounded-xl bg-brand-50 p-4">
+                <label className="flex items-center gap-3 text-sm">
+                  <input type="checkbox" name="practical_required" defaultChecked={c.practical_required} className="h-5 w-5 accent-brand-800" />
+                  <span>
+                    <strong>Practical assessment needed</strong>: a trainer must sign off a practical (in person or by live video) before the certificate is issued. Use for First Aid, Manual Handling and other hands-on skills.
+                  </span>
+                </label>
+                <label className="mt-3 block text-sm font-medium text-brand-900">
+                  What the practical involves (shown to learners)
+                  <input name="practical_description" maxLength={1000} defaultValue={c.practical_description ?? ""} placeholder="e.g. CPR on a manikin, the recovery position and helping someone who is choking, with the trainer" className={adminInput} />
+                </label>
+              </div>
               {c.status !== "published" && <p className="mt-3 text-sm text-amber-900">Note: the course page is {c.status}. Learners can still study it once enrolled.</p>}
             </ActionForm>
           ) : (
             <p className="text-sm">Online: {c.online_enabled ? "on" : "off"} · pass mark {c.pass_mark}%</p>
           )}
         </Card>
+
+        <section id="dates" className="scroll-mt-24">
+          <Card title="Dates">
+            <p className="mb-4 text-sm text-muted">
+              Upcoming dates show on the course page with the places left, and people can choose one when they register. Past, closed and cancelled dates are hidden from the website.
+            </p>
+            {(sessions ?? []).length > 0 ? (
+              <ul className="mb-6 divide-y divide-gray-100 rounded-xl ring-1 ring-gray-200">
+                {(sessions ?? []).map((s) => {
+                  const used = taken(s.id);
+                  const past = s.starts_on < today;
+                  return (
+                    <li key={s.id} className="p-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-semibold text-brand-900">
+                          {sessionDates(s.starts_on, s.ends_on)}
+                          {s.time_text && <span className="font-normal text-muted"> · {s.time_text}</span>}
+                        </p>
+                        <p className="text-sm">
+                          <span className={past || s.status !== "open" ? "text-muted" : "font-semibold text-green-800"}>
+                            {past ? "Past" : s.status === "open" ? "Open" : s.status === "closed" ? "Closed" : "Cancelled"}
+                          </span>
+                          {" · "}
+                          {s.places ? `${used} of ${s.places} places taken` : `${used} registered (no limit)`}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">
+                        {[s.location || "Usual venue", s.delivery === "in_person" ? "In person" : s.delivery === "online" ? "Online" : "Blended", s.trainer_id ? trainerName.get(s.trainer_id) : null, s.note]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                        <Link href={`/admin/learning/registrations?course=${c.id}&status=all`} className="font-semibold text-brand-700 underline">
+                          Registrations
+                        </Link>
+                        {canEdit && (
+                          <details>
+                            <summary className="cursor-pointer font-semibold text-brand-700 underline">Edit</summary>
+                            <div className="mt-3">
+                              <ActionForm action={saveSession} submitLabel="Save date" inline>
+                                <input type="hidden" name="course" value={c.id} />
+                                <input type="hidden" name="session_id" value={s.id} />
+                                <SessionFields session={s} trainers={trainers ?? []} />
+                              </ActionForm>
+                            </div>
+                          </details>
+                        )}
+                        {canDelete && (
+                          <ActionForm action={deleteSession} submitLabel="Delete" pendingLabel="Deleting…" secondary inline confirm="Delete this date? People who registered for it keep their registration, without a date.">
+                            <input type="hidden" name="course" value={c.id} />
+                            <input type="hidden" name="session_id" value={s.id} />
+                          </ActionForm>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mb-6 text-sm text-amber-900">No dates yet. The course page says &ldquo;New dates coming soon&rdquo; and people can still register their interest.</p>
+            )}
+            {canCreate && (
+              <details open={(sessions ?? []).length === 0}>
+                <summary className="cursor-pointer font-semibold text-brand-800">+ Add a date</summary>
+                <div className="mt-3">
+                  <ActionForm action={saveSession} submitLabel="Add date" inline>
+                    <input type="hidden" name="course" value={c.id} />
+                    <SessionFields trainers={trainers ?? []} />
+                  </ActionForm>
+                </div>
+              </details>
+            )}
+          </Card>
+        </section>
+
+        <section id="trainers" className="scroll-mt-24">
+          <Card title="Trainers">
+            <p className="mb-4 text-sm text-muted">
+              Tick who teaches this course. Their photo, role, qualifications and short bio show on the course page. Add or edit trainer profiles in{" "}
+              <Link href="/admin/content/team" className="font-semibold text-brand-700 underline">
+                Team &amp; board
+              </Link>{" "}
+              (choose the group &ldquo;Trainer&rdquo;). Only published profiles show on the website.
+            </p>
+            {(trainers ?? []).length === 0 ? (
+              <p className="text-sm text-amber-900">No trainer profiles yet.</p>
+            ) : canEdit ? (
+              <ActionForm action={saveCourseTrainers} submitLabel="Save trainers" inline>
+                <input type="hidden" name="course" value={c.id} />
+                <fieldset className="grid gap-2 sm:grid-cols-2">
+                  <legend className="sr-only">Trainers for this course</legend>
+                  {(trainers ?? []).map((t) => (
+                    <label key={t.id} className="flex items-center gap-3 rounded-xl p-2 text-sm ring-1 ring-gray-200">
+                      <input type="checkbox" name="trainer" value={t.id} defaultChecked={linkedIds.has(t.id)} className="h-5 w-5 accent-brand-800" />
+                      <span>
+                        <strong>{t.full_name}</strong>
+                        {t.position && <span className="text-muted"> · {t.position}</span>}
+                        {t.status !== "published" && <span className="text-amber-900"> · not published</span>}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </ActionForm>
+            ) : (
+              <p className="text-sm">{(trainers ?? []).filter((t) => linkedIds.has(t.id)).map((t) => t.full_name).join(", ") || "None chosen"}</p>
+            )}
+          </Card>
+        </section>
 
         <section id="lessons" className="scroll-mt-24">
           <Card title="Lessons">
@@ -171,7 +311,8 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
         <section id="assessment" className="scroll-mt-24">
           <Card title={`Assessment (pass mark ${c.pass_mark}%)`}>
             <p className="mb-4 text-sm text-muted">
-              Learners take it after finishing every lesson. Without questions, finishing the last lesson completes the course. Learners never see the correct answers.
+              <strong>Final assessment</strong> questions are marked after the last lesson; without any, finishing the last lesson passes the theory. Learners see which answers they got wrong, and the correct answers and explanations only once they pass.{" "}
+              <strong>Knowledge checks</strong> are practice questions shown at the end of a lesson, with instant feedback. Add a care scenario to make a question realistic.
             </p>
             <ol className="space-y-2">
               {(questions ?? []).map((q, i) => (
@@ -181,7 +322,10 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                       <span className="font-semibold text-brand-900">
                         {i + 1}. {q.question}
                       </span>
-                      <span className="block text-xs text-muted">Correct: {q.options[q.correct_option]}</span>
+                      <span className="block text-xs text-muted">
+                        {q.lesson_id ? `Knowledge check after: ${(lessons ?? []).find((l) => l.id === q.lesson_id)?.title ?? "a lesson"}` : "Final assessment"}
+                        {q.scenario ? " · with scenario" : ""} · Correct: {q.options[q.correct_option]}
+                      </span>
                     </summary>
                     <div className="border-t border-gray-200 p-4">
                       {canEdit && (
@@ -189,7 +333,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                           <ActionForm action={saveQuestion} submitLabel="Save question" inline>
                             <input type="hidden" name="course" value={c.id} />
                             <input type="hidden" name="question_id" value={q.id} />
-                            <QuestionFields q={q} idPrefix={`q-${q.id}`} />
+                            <QuestionFields q={q} idPrefix={`q-${q.id}`} lessons={lessonChoices} />
                           </ActionForm>
                           <div className="mt-3">
                             <ActionForm action={deleteQuestion} submitLabel="Delete question" inline secondary confirm="Delete this question?">
@@ -210,7 +354,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                 <div className="mt-3">
                   <ActionForm action={saveQuestion} submitLabel="Add question" inline>
                     <input type="hidden" name="course" value={c.id} />
-                    <QuestionFields idPrefix="new-q" q={{ sort_order: (questions?.length ?? 0) + 1 }} />
+                    <QuestionFields idPrefix="new-q" q={{ sort_order: (questions?.length ?? 0) + 1 }} lessons={lessonChoices} />
                   </ActionForm>
                 </div>
               </details>
@@ -284,8 +428,35 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                               </>
                             ) : e.status === "withdrawn" ? (
                               "Withdrawn"
+                            ) : e.theory_passed_at && c.practical_required && !e.practical_passed_at ? (
+                              <span className="font-semibold text-amber-900">Theory passed · practical needed</span>
                             ) : (
                               "Learning"
+                            )}
+                            {c.practical_required && e.status !== "withdrawn" && (
+                              <span className="block text-xs text-muted">
+                                Practical: {e.practical_passed_at ? `signed off ${formatDateTime(e.practical_passed_at)}` : e.practical_note ? "not yet" : "not assessed"}
+                                {e.practical_note ? ` · ${e.practical_note}` : ""}
+                              </span>
+                            )}
+                            {canEdit && c.practical_required && e.status === "enrolled" && !e.practical_passed_at && (
+                              <details className="mt-1">
+                                <summary className="cursor-pointer text-xs font-semibold text-brand-700 underline">Record practical</summary>
+                                <ActionForm action={recordPractical} submitLabel="Save result" inline className="mt-2 space-y-2">
+                                  <input type="hidden" name="course" value={c.id} />
+                                  <input type="hidden" name="enrolment" value={e.id} />
+                                  <fieldset className="flex flex-wrap gap-3 text-sm">
+                                    <legend className="sr-only">Result</legend>
+                                    <label className="flex items-center gap-2">
+                                      <input type="radio" name="result" value="passed" required className="h-4 w-4 accent-brand-800" /> Passed
+                                    </label>
+                                    <label className="flex items-center gap-2">
+                                      <input type="radio" name="result" value="not_yet" className="h-4 w-4 accent-brand-800" /> Not yet
+                                    </label>
+                                  </fieldset>
+                                  <input name="note" maxLength={1000} placeholder="Note, e.g. Confident CPR; practise hand position" className={adminInput} />
+                                </ActionForm>
+                              </details>
                             )}
                           </td>
                           <td className="py-2">

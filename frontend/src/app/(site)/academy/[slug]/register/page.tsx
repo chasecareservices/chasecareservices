@@ -7,8 +7,9 @@ import { isLearnerType } from "@/lib/course-registrations";
 import { getCourse } from "@/lib/content";
 import { certificationLabel, formatMoney } from "@/lib/format";
 import { formatHours } from "@/lib/learning";
+import { getLiveServerClient } from "@/lib/supabase/client";
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ as?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ as?: string; date?: string; waitlist?: string }> };
 
 const DELIVERY: Record<string, string> = { in_person: "In person", online: "Online", blended: "In person or online" };
 
@@ -19,9 +20,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function RegisterForCoursePage({ params, searchParams }: Props) {
-  const [{ slug }, { as }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { as, date, waitlist }] = await Promise.all([params, searchParams]);
   const course = await getCourse(slug);
   if (!course) notFound();
+  const db = getLiveServerClient(); // places left must be current
+  const { data: dates } = db ? await db.rpc("course_dates", { course: course.id }) : { data: null };
 
   const facts = [
     course.duration_text ? ["Duration", course.duration_text] : null,
@@ -52,6 +55,9 @@ export default async function RegisterForCoursePage({ params, searchParams }: Pr
             <CourseRegistrationForm
               course={{ id: course.id, slug: course.slug, title: course.title, delivery_mode: course.delivery_mode }}
               initialType={isLearnerType(as) ? as : undefined}
+              dates={dates ?? []}
+              initialDate={date}
+              waitlist={waitlist === "1"}
             />
           </div>
         </div>

@@ -58,3 +58,14 @@ export function nextLesson<T extends { id: string }>(lessons: T[], done: Set<str
 }
 
 export const formatHours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} ${h === 1 ? "hour" : "hours"}`;
+
+/** A link straight to a video file (played with the browser's own player, which supports captions files). */
+export function videoFileUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /\.(mp4|webm|m4v)$/i.test(u.pathname) ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}

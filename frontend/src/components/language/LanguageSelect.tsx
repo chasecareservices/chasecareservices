@@ -29,7 +29,7 @@ export function LanguageSelect({ inverted = true }: { inverted?: boolean }) {
         setLanguage(SOURCE_LANGUAGE);
         return;
       }
-      saveConsent(true);
+      saveConsent({ preferences: true, analytics: readConsent()?.analytics ?? false });
     }
     setLanguage(code);
     writeCookie(code === SOURCE_LANGUAGE ? null : `/${SOURCE_LANGUAGE}/${code}`);

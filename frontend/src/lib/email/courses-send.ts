@@ -3,10 +3,11 @@ import { getEmailCopy } from "@/lib/email/copy";
 import { courseRegistrationAlert, courseRegistrationConfirmation, type CourseRegistrationEmail } from "@/lib/email/courses";
 import { ALERT_TOPICS, recipients, siteUrl } from "@/lib/email/notify";
 import { sendEmail } from "@/lib/email/send";
+import { sessionDates } from "@/lib/course-sessions";
 import { formatMoney } from "@/lib/format";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
-const FIELDS = "id, full_name, email, phone, whatsapp, attend_mode, learner_type, organisation, group_size, location, course_id";
+const FIELDS = "id, full_name, email, phone, whatsapp, attend_mode, learner_type, organisation, group_size, location, course_id, session_id";
 
 /**
  * Right after someone registers on the website: emails their confirmation and tells the
@@ -23,11 +24,16 @@ export async function announceCourseRegistration(id: string) {
   ]);
   const r = forPerson ?? forOffice;
   if (!r) return;
-  const { data: c } = await admin.from("courses").select("slug, title, duration_text, fee_amount, fee_currency").eq("id", r.course_id).single();
+  const [{ data: c }, { data: s }] = await Promise.all([
+    admin.from("courses").select("slug, title, duration_text, fee_amount, fee_currency, venue").eq("id", r.course_id).single(),
+    r.session_id ? admin.from("course_sessions").select("starts_on, ends_on, time_text, location").eq("id", r.session_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   if (!c) return;
+  const date = s ? [sessionDates(s.starts_on, s.ends_on), s.time_text, s.location || c.venue].filter(Boolean).join(" · ") : null;
   const data: CourseRegistrationEmail = {
     ...r,
     course: { slug: c.slug, title: c.title, duration_text: c.duration_text, fee: c.fee_amount != null ? formatMoney(c.fee_amount, c.fee_currency) : null },
+    date,
   };
   const site = await siteUrl();
   await Promise.all([

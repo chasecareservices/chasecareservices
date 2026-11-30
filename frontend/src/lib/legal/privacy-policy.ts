@@ -4,8 +4,8 @@ export const privacyPolicy: LegalDocument = {
   slug: "privacy-policy",
   title: "Privacy Policy",
   summary: "How Chase Care Services collects, uses, shares and protects personal information, and your rights.",
-  version: "1.0",
-  lastUpdated: "25 November 2026",
+  version: "1.1",
+  lastUpdated: "30 November 2026",
   sections: [
     {
       id: "about",
@@ -91,6 +91,7 @@ export const privacyPolicy: LegalDocument = {
             "Partner organisations such as hospitals, schools, laboratories, insurers and therapists, where this is needed for the service and, where required, with your consent.",
             "Organisations that provide services to us under contract and only act on our instructions, such as our website and database hosting providers and email providers.",
             "Google, only if you choose a language other than English in our website's \"Choose language\" menu: the page text is sent to Google Translate to be translated.",
+            "Website statistics: Vercel Web Analytics (no cookies, does not identify you) counts visits to our public pages. If you allow analytics cookies, Google Analytics also does, without advertising features. Neither runs in signed-in areas, and we never send them your name, contact details or care information.",
             "Courts, the police, regulators or other authorities, where the law requires it or where it is necessary to protect someone from serious harm.",
           ],
         },
