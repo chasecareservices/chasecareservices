@@ -425,6 +425,52 @@ export const RESOURCES: Resource[] = [
         hint: "One item per line.",
       },
       {
+        name: "who_for",
+        label: "Who it's for",
+        type: "textarea",
+        max: 1000,
+        wide: true,
+        hint: "e.g. New and practising caregivers, parents of young children, school staff.",
+      },
+      {
+        name: "entry_requirements",
+        label: "Entry requirements",
+        type: "textarea",
+        max: 1000,
+        wide: true,
+        hint: "e.g. None, open to everyone aged 16+. Or: completed Introduction to Care.",
+      },
+      {
+        name: "syllabus",
+        label: "What the course covers (syllabus)",
+        type: "lines",
+        wide: true,
+        hint: "One topic per line, in order. Shown as the course content (online courses show their lesson list as well).",
+      },
+      {
+        name: "assessment",
+        label: "How you're assessed",
+        type: "textarea",
+        max: 1000,
+        wide: true,
+        hint: "e.g. Short quiz after each module, plus a practical demonstration with the trainer (CPR and recovery position).",
+      },
+      {
+        name: "what_to_bring",
+        label: "What to bring",
+        type: "textarea",
+        max: 1000,
+        wide: true,
+        hint: "e.g. Ghana Card or other ID, notebook and pen, comfortable clothes for practical sessions.",
+      },
+      {
+        name: "venue",
+        label: "Usual venue",
+        type: "text",
+        max: 300,
+        hint: "Used for any date without its own location, e.g. Chase Care training room, East Legon, Accra.",
+      },
+      {
         name: "duration_text",
         label: "Duration",
         type: "text",
@@ -555,7 +601,7 @@ export const RESOURCES: Resource[] = [
     title: "Team & board",
     singular: "person",
     intro:
-      "People shown on the About page under leadership and team. Publish only with each person's permission.",
+      "People shown on the About page (leadership and team) and Academy trainers shown on course pages. Publish only with each person's permission.",
     titleField: "full_name",
     columns: [
       { name: "full_name", label: "Name" },
@@ -565,6 +611,7 @@ export const RESOURCES: Resource[] = [
         options: [
           { value: "board", label: "Board / leadership" },
           { value: "team", label: "Team" },
+          { value: "trainer", label: "Trainer (Academy)" },
         ],
       },
       { name: "status", label: "Status", options: STATUS },
@@ -591,7 +638,15 @@ export const RESOURCES: Resource[] = [
         options: [
           { value: "board", label: "Board / leadership" },
           { value: "team", label: "Team" },
+          { value: "trainer", label: "Trainer (Academy courses)" },
         ],
+      },
+      {
+        name: "qualifications",
+        label: "Qualifications (trainers)",
+        type: "text",
+        max: 500,
+        hint: "Shown on course pages, e.g. Registered Nurse (GNMC), certified First Aid instructor.",
       },
       {
         name: "status",

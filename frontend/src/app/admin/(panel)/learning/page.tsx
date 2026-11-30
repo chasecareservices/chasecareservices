@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
 
-export const metadata = { title: "Online learning" };
+export const metadata = { title: "Courses & learning" };
 
 export default async function LearningAdmin() {
   const staff = await requirePermission("academy.view");
@@ -31,8 +31,8 @@ export default async function LearningAdmin() {
   return (
     <>
       <PageHeader
-        title="Online learning"
-        intro="Turn any Academy course into an online course: add lessons and an assessment, enrol learners, and certificates are issued automatically when they pass."
+        title="Courses & learning"
+        intro="Open a course to add its dates and trainers, or to put it online: lessons, an assessment and learners, with certificates issued automatically when they pass."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link

@@ -89,7 +89,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       items: staff.can("academy.view")
         ? [
             { label: "Course registrations", href: "/admin/learning/registrations", badge: newCourseRegistrations },
-            { label: "Online learning", href: "/admin/learning" },
+            { label: "Courses & learning", href: "/admin/learning" },
             { label: "Certificates", href: "/admin/learning/certificates" },
           ]
         : [],

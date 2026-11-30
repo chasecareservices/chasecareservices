@@ -44,7 +44,12 @@ export function attendOptions(deliveryMode: string) {
 export function courseRegistrationError(code: string | undefined, message: string | undefined): string {
   switch (code) {
     case "P0002":
-      return "Sorry, this course isn't open for registration at the moment. Please contact us and we'll let you know about the next intake.";
+      // A date that is no longer available has its own message; otherwise the whole course is closed.
+      return message?.includes("date")
+        ? message
+        : "Sorry, this course isn't open for registration at the moment. Please contact us and we'll let you know about the next intake.";
+    case "53400":
+      return message ?? "Sorry, that date is full. Please choose another date.";
     case "23505":
       return "You're already registered for this course with that email address. We'll be in touch soon.";
     case "22023":

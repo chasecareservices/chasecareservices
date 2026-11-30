@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteLesson, deleteQuestion, enrolLearner, saveLearningSettings, saveLesson, saveQuestion, setEnrolmentStatus } from "../actions";
+import { deleteLesson, deleteQuestion, deleteSession, enrolLearner, saveCourseTrainers, saveLearningSettings, saveLesson, saveQuestion, saveSession, setEnrolmentStatus } from "../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { LessonFields, QuestionFields } from "@/components/admin/LessonFields";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
+import { SessionFields } from "@/components/admin/SessionFields";
+import { sessionDates } from "@/lib/course-sessions";
 import { requirePermission } from "@/lib/admin/session";
 import { groupBySection, percent } from "@/lib/learning";
 
-export const metadata = { title: "Online course" };
+export const metadata = { title: "Course" };
 
 const SAVED: Record<string, string> = {
   settings: "Settings saved.",
@@ -21,6 +23,10 @@ const SAVED: Record<string, string> = {
   enrolled: "Enrolled. They already had an account, so they've been emailed that the course is ready.",
   withdrawn: "Learner withdrawn from the course.",
   reenrolled: "Learner enrolled again.",
+  date: "Date saved.",
+  "date-added": "Date added. It now shows on the course page.",
+  "date-deleted": "Date deleted.",
+  trainers: "Trainers saved.",
 };
 
 export default async function LearningCourseAdmin({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -36,6 +42,16 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
     sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at").eq("course_id", id).order("enrolled_at", { ascending: false }),
   ]);
   if (!c) notFound();
+  const [{ data: sessions }, { data: trainers }, { data: linked }, { data: sessionRegs }] = await Promise.all([
+    sb.from("course_sessions").select("*").eq("course_id", id).order("starts_on"),
+    sb.from("team_members").select("id, full_name, position, status").eq("kind", "trainer").order("sort_order").order("full_name"),
+    sb.from("course_trainers").select("trainer_id").eq("course_id", id),
+    sb.from("course_registrations").select("session_id, group_size, status").eq("course_id", id).not("session_id", "is", null).neq("status", "cancelled"),
+  ]);
+  const taken = (sid: string) => (sessionRegs ?? []).filter((r) => r.session_id === sid).reduce((n, r) => n + r.group_size, 0);
+  const linkedIds = new Set((linked ?? []).map((l) => l.trainer_id));
+  const trainerName = new Map((trainers ?? []).map((t) => [t.id, t.full_name]));
+  const today = new Date().toISOString().slice(0, 10);
   const userIds = (enrolments ?? []).map((e) => e.user_id);
   const enrolIds = (enrolments ?? []).map((e) => e.id);
   const lessonIds = (lessons ?? []).filter((l) => l.published).map((l) => l.id);
@@ -55,7 +71,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
     <>
       <p className="mb-4">
         <Link href="/admin/learning" className="text-sm font-medium text-brand-700 underline">
-          ← Online learning
+          ← Courses &amp; learning
         </Link>
       </p>
       {saved && SAVED[saved] && <Notice>{SAVED[saved]}</Notice>}
@@ -108,6 +124,114 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
             <p className="text-sm">Online: {c.online_enabled ? "on" : "off"} · pass mark {c.pass_mark}%</p>
           )}
         </Card>
+
+        <section id="dates" className="scroll-mt-24">
+          <Card title="Dates">
+            <p className="mb-4 text-sm text-muted">
+              Upcoming dates show on the course page with the places left, and people can choose one when they register. Past, closed and cancelled dates are hidden from the website.
+            </p>
+            {(sessions ?? []).length > 0 ? (
+              <ul className="mb-6 divide-y divide-gray-100 rounded-xl ring-1 ring-gray-200">
+                {(sessions ?? []).map((s) => {
+                  const used = taken(s.id);
+                  const past = s.starts_on < today;
+                  return (
+                    <li key={s.id} className="p-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-semibold text-brand-900">
+                          {sessionDates(s.starts_on, s.ends_on)}
+                          {s.time_text && <span className="font-normal text-muted"> · {s.time_text}</span>}
+                        </p>
+                        <p className="text-sm">
+                          <span className={past || s.status !== "open" ? "text-muted" : "font-semibold text-green-800"}>
+                            {past ? "Past" : s.status === "open" ? "Open" : s.status === "closed" ? "Closed" : "Cancelled"}
+                          </span>
+                          {" · "}
+                          {s.places ? `${used} of ${s.places} places taken` : `${used} registered (no limit)`}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">
+                        {[s.location || "Usual venue", s.delivery === "in_person" ? "In person" : s.delivery === "online" ? "Online" : "Blended", s.trainer_id ? trainerName.get(s.trainer_id) : null, s.note]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                        <Link href={`/admin/learning/registrations?course=${c.id}&status=all`} className="font-semibold text-brand-700 underline">
+                          Registrations
+                        </Link>
+                        {canEdit && (
+                          <details>
+                            <summary className="cursor-pointer font-semibold text-brand-700 underline">Edit</summary>
+                            <div className="mt-3">
+                              <ActionForm action={saveSession} submitLabel="Save date" inline>
+                                <input type="hidden" name="course" value={c.id} />
+                                <input type="hidden" name="session_id" value={s.id} />
+                                <SessionFields session={s} trainers={trainers ?? []} />
+                              </ActionForm>
+                            </div>
+                          </details>
+                        )}
+                        {canDelete && (
+                          <ActionForm action={deleteSession} submitLabel="Delete" pendingLabel="Deleting…" secondary inline confirm="Delete this date? People who registered for it keep their registration, without a date.">
+                            <input type="hidden" name="course" value={c.id} />
+                            <input type="hidden" name="session_id" value={s.id} />
+                          </ActionForm>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mb-6 text-sm text-amber-900">No dates yet. The course page says &ldquo;New dates coming soon&rdquo; and people can still register their interest.</p>
+            )}
+            {canCreate && (
+              <details open={(sessions ?? []).length === 0}>
+                <summary className="cursor-pointer font-semibold text-brand-800">+ Add a date</summary>
+                <div className="mt-3">
+                  <ActionForm action={saveSession} submitLabel="Add date" inline>
+                    <input type="hidden" name="course" value={c.id} />
+                    <SessionFields trainers={trainers ?? []} />
+                  </ActionForm>
+                </div>
+              </details>
+            )}
+          </Card>
+        </section>
+
+        <section id="trainers" className="scroll-mt-24">
+          <Card title="Trainers">
+            <p className="mb-4 text-sm text-muted">
+              Tick who teaches this course. Their photo, role, qualifications and short bio show on the course page. Add or edit trainer profiles in{" "}
+              <Link href="/admin/content/team" className="font-semibold text-brand-700 underline">
+                Team &amp; board
+              </Link>{" "}
+              (choose the group &ldquo;Trainer&rdquo;). Only published profiles show on the website.
+            </p>
+            {(trainers ?? []).length === 0 ? (
+              <p className="text-sm text-amber-900">No trainer profiles yet.</p>
+            ) : canEdit ? (
+              <ActionForm action={saveCourseTrainers} submitLabel="Save trainers" inline>
+                <input type="hidden" name="course" value={c.id} />
+                <fieldset className="grid gap-2 sm:grid-cols-2">
+                  <legend className="sr-only">Trainers for this course</legend>
+                  {(trainers ?? []).map((t) => (
+                    <label key={t.id} className="flex items-center gap-3 rounded-xl p-2 text-sm ring-1 ring-gray-200">
+                      <input type="checkbox" name="trainer" value={t.id} defaultChecked={linkedIds.has(t.id)} className="h-5 w-5 accent-brand-800" />
+                      <span>
+                        <strong>{t.full_name}</strong>
+                        {t.position && <span className="text-muted"> · {t.position}</span>}
+                        {t.status !== "published" && <span className="text-amber-900"> · not published</span>}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </ActionForm>
+            ) : (
+              <p className="text-sm">{(trainers ?? []).filter((t) => linkedIds.has(t.id)).map((t) => t.full_name).join(", ") || "None chosen"}</p>
+            )}
+          </Card>
+        </section>
 
         <section id="lessons" className="scroll-mt-24">
           <Card title="Lessons">

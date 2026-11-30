@@ -15,10 +15,13 @@ export type CourseRegistrationEmail = {
   group_size: number;
   location: string | null;
   course: { slug: string; title: string; duration_text: string | null; fee: string | null };
+  /** The chosen date, e.g. "Sat 13 Feb 2027 · 9:00am – 4:00pm · Accra", if any. */
+  date?: string | null;
 };
 
 function courseRows(r: CourseRegistrationEmail): [string, string][] {
   const rows: [string, string][] = [["Course", r.course.title]];
+  rows.push(["Date", r.date ?? "To be confirmed with you"]);
   if (r.course.duration_text) rows.push(["Duration", r.course.duration_text]);
   rows.push(["Attending", attendModeLabel(r.attend_mode)]);
   if (r.learner_type === "organisation") rows.push(["Organisation", `${r.organisation ?? "Your organisation"} (${r.group_size} ${r.group_size === 1 ? "person" : "people"})`]);
@@ -44,6 +47,7 @@ export function courseRegistrationConfirmation(r: CourseRegistrationEmail, site:
 export function courseRegistrationAlert(r: CourseRegistrationEmail, site: string) {
   const rows: [string, string][] = [
     ["Course", r.course.title],
+    ["Date", r.date ?? "Any date / not chosen"],
     ["Name", r.full_name],
     ["Registering as", learnerTypeLabel(r.learner_type)],
   ];

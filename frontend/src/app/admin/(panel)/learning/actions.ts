@@ -180,3 +180,71 @@ export async function revokeCertificate(formData: FormData): Promise<Result> {
   revalidatePath("/admin/learning/certificates");
   redirect(`/admin/learning/certificates?saved=${undo ? "restored" : "revoked"}`);
 }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SESSION_STATUSES = ["open", "closed", "cancelled"];
+const DELIVERIES = ["in_person", "online", "blended"];
+
+/** Add or change a course date. */
+export async function saveSession(formData: FormData): Promise<Result> {
+  const sessionId = String(formData.get("session_id") ?? "");
+  const staff = await requirePermission(sessionId ? "academy.edit" : "academy.create");
+  const course = String(formData.get("course") ?? "");
+  if (!UUID.test(course) || (sessionId && !UUID.test(sessionId))) return { error: "Something went wrong. Please reload the page." };
+  const startsOn = String(formData.get("starts_on") ?? "");
+  const endsOn = String(formData.get("ends_on") ?? "");
+  if (!DATE.test(startsOn)) return { error: "Choose the start date." };
+  if (endsOn && (!DATE.test(endsOn) || endsOn < startsOn)) return { error: "The end date must be on or after the start date." };
+  const placesRaw = String(formData.get("places") ?? "").trim();
+  const places = placesRaw ? Number(placesRaw) : null;
+  if (places !== null && (!Number.isInteger(places) || places < 1 || places > 500)) return { error: "Places must be a whole number from 1 to 500, or empty for no limit." };
+  const trainer = String(formData.get("trainer_id") ?? "");
+  const status = String(formData.get("status") ?? "open");
+  const delivery = String(formData.get("delivery") ?? "in_person");
+  if (!SESSION_STATUSES.includes(status) || !DELIVERIES.includes(delivery) || (trainer && !UUID.test(trainer))) return { error: "Something went wrong. Please reload the page." };
+  const row = {
+    course_id: course,
+    starts_on: startsOn,
+    ends_on: endsOn || null,
+    time_text: text(formData, "time_text", 120),
+    location: text(formData, "location", 300),
+    delivery,
+    places,
+    trainer_id: trainer || null,
+    status,
+    note: text(formData, "note", 300),
+  };
+  const { error } = sessionId
+    ? await staff.supabase.from("course_sessions").update(row).eq("id", sessionId).eq("course_id", course)
+    : await staff.supabase.from("course_sessions").insert(row);
+  if (error) return { error: "Couldn't save the date. Please try again." };
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, sessionId ? "date" : "date-added", "#dates");
+}
+
+export async function deleteSession(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("academy.delete");
+  const course = String(formData.get("course") ?? "");
+  const sessionId = String(formData.get("session_id") ?? "");
+  if (!UUID.test(course) || !UUID.test(sessionId)) return { error: "Something went wrong. Please reload the page." };
+  const { error } = await staff.supabase.from("course_sessions").delete().eq("id", sessionId).eq("course_id", course);
+  if (error) return { error: "Couldn't delete the date. Please try again." };
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, "date-deleted", "#dates");
+}
+
+/** Which trainers teach this course (shown with their profiles on the course page). */
+export async function saveCourseTrainers(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("academy.edit");
+  const course = String(formData.get("course") ?? "");
+  if (!UUID.test(course)) return { error: "Something went wrong. Please reload the page." };
+  const chosen = formData.getAll("trainer").map(String).filter((t) => UUID.test(t)).slice(0, 20);
+  const { error: delError } = await staff.supabase.from("course_trainers").delete().eq("course_id", course);
+  if (delError) return { error: "Couldn't save the trainers. Please try again." };
+  if (chosen.length) {
+    const { error } = await staff.supabase.from("course_trainers").insert(chosen.map((trainer_id, i) => ({ course_id: course, trainer_id, sort_order: i })));
+    if (error) return { error: "Couldn't save the trainers. Please try again." };
+  }
+  revalidatePath(`/admin/learning/${course}`);
+  back(course, "trainers", "#trainers");
+}

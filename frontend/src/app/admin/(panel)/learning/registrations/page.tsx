@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { Notice, PageHeader, adminButtonSecondary, adminInput, formatDateTime } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
 import { REGISTRATION_STATUSES, attendModeLabel, isRegistrationStatus, learnerTypeLabel, statusLabel } from "@/lib/course-registrations";
+import { sessionDates } from "@/lib/course-sessions";
 import { phoneDigits, whatsappLink } from "@/lib/format";
 import { enrolRegistration, updateRegistration } from "./actions";
 
@@ -35,7 +36,7 @@ export default async function CourseRegistrationsPage({ searchParams }: Props) {
 
   let query = staff.supabase
     .from("course_registrations")
-    .select("id, course_id, full_name, email, phone, whatsapp, attend_mode, learner_type, organisation, group_size, location, needs, status, staff_note, created_at")
+    .select("id, course_id, full_name, email, phone, whatsapp, attend_mode, learner_type, organisation, group_size, location, needs, status, staff_note, created_at, session:course_sessions(starts_on, ends_on, time_text)")
     .order("created_at", { ascending: false })
     .limit(300);
   if (course) query = query.eq("course_id", course);
@@ -57,7 +58,7 @@ export default async function CourseRegistrationsPage({ searchParams }: Props) {
         intro="People who registered for an Academy course on the website. Contact them to confirm their place, then mark them as enrolled (or enrol them on the online course with one click)."
         actions={
           <Link href="/admin/learning" className={adminButtonSecondary}>
-            Online learning
+            Courses &amp; learning
           </Link>
         }
       />
@@ -126,6 +127,9 @@ export default async function CourseRegistrationsPage({ searchParams }: Props) {
                           {r.learner_type === "organisation" && ` · ${r.organisation ?? "Organisation"} · ${r.group_size} people`}
                           {` · ${attendModeLabel(r.attend_mode)}`}
                           {r.location && ` · ${r.location}`}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-brand-800">
+                          {r.session ? `Date: ${sessionDates(r.session.starts_on, r.session.ends_on)}${r.session.time_text ? ` · ${r.session.time_text}` : ""}` : "Date: any / not chosen"}
                         </p>
                       </div>
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${TONE[r.status] ?? TONE.new}`}>{statusLabel(r.status)}</span>

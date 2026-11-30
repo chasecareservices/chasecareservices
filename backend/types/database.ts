@@ -965,6 +965,7 @@ export type Database = {
           notified_at: string | null;
           organisation: string | null;
           phone: string | null;
+          session_id: string | null;
           source: string;
           staff_note: string | null;
           status: string;
@@ -989,6 +990,7 @@ export type Database = {
           notified_at?: string | null;
           organisation?: string | null;
           phone?: string | null;
+          session_id?: string | null;
           source?: string;
           staff_note?: string | null;
           status?: string;
@@ -1012,6 +1014,7 @@ export type Database = {
           notified_at?: string | null;
           organisation?: string | null;
           phone?: string | null;
+          session_id?: string | null;
           source?: string;
           staff_note?: string | null;
           status?: string;
@@ -1026,12 +1029,118 @@ export type Database = {
             referencedRelation: "courses";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "course_registrations_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "course_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      course_sessions: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          delivery: string;
+          ends_on: string | null;
+          id: string;
+          location: string | null;
+          note: string | null;
+          places: number | null;
+          starts_on: string;
+          status: string;
+          time_text: string | null;
+          trainer_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          delivery?: string;
+          ends_on?: string | null;
+          id?: string;
+          location?: string | null;
+          note?: string | null;
+          places?: number | null;
+          starts_on: string;
+          status?: string;
+          time_text?: string | null;
+          trainer_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          delivery?: string;
+          ends_on?: string | null;
+          id?: string;
+          location?: string | null;
+          note?: string | null;
+          places?: number | null;
+          starts_on?: string;
+          status?: string;
+          time_text?: string | null;
+          trainer_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_sessions_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_sessions_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "team_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      course_trainers: {
+        Row: {
+          course_id: string;
+          sort_order: number;
+          trainer_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          sort_order?: number;
+          trainer_id: string;
+        };
+        Update: {
+          course_id?: string;
+          sort_order?: number;
+          trainer_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_trainers_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_trainers_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "team_members";
+            referencedColumns: ["id"];
+          },
         ];
       };
       courses: {
         Row: {
           accreditation_reference: string | null;
           accrediting_body: string | null;
+          assessment: string | null;
           audience: Database["public"]["Enums"]["course_audience"];
           category: string | null;
           certification_type: Database["public"]["Enums"]["certification_type"];
@@ -1040,6 +1149,7 @@ export type Database = {
           delivery_mode: Database["public"]["Enums"]["delivery_mode"];
           description: NonNullable<Json>;
           duration_text: string | null;
+          entry_requirements: string | null;
           fee_amount: number | null;
           fee_currency: string;
           id: string;
@@ -1055,13 +1165,18 @@ export type Database = {
           sort_order: number;
           status: Database["public"]["Enums"]["content_status"];
           summary: string | null;
+          syllabus: string[];
           title: string;
           updated_at: string;
+          venue: string | null;
+          what_to_bring: string | null;
+          who_for: string | null;
         };
         ComputedFields: never;
         Insert: {
           accreditation_reference?: string | null;
           accrediting_body?: string | null;
+          assessment?: string | null;
           audience?: Database["public"]["Enums"]["course_audience"];
           category?: string | null;
           certification_type?: Database["public"]["Enums"]["certification_type"];
@@ -1070,6 +1185,7 @@ export type Database = {
           delivery_mode?: Database["public"]["Enums"]["delivery_mode"];
           description?: NonNullable<Json>;
           duration_text?: string | null;
+          entry_requirements?: string | null;
           fee_amount?: number | null;
           fee_currency?: string;
           id?: string;
@@ -1085,12 +1201,17 @@ export type Database = {
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
           summary?: string | null;
+          syllabus?: string[];
           title: string;
           updated_at?: string;
+          venue?: string | null;
+          what_to_bring?: string | null;
+          who_for?: string | null;
         };
         Update: {
           accreditation_reference?: string | null;
           accrediting_body?: string | null;
+          assessment?: string | null;
           audience?: Database["public"]["Enums"]["course_audience"];
           category?: string | null;
           certification_type?: Database["public"]["Enums"]["certification_type"];
@@ -1099,6 +1220,7 @@ export type Database = {
           delivery_mode?: Database["public"]["Enums"]["delivery_mode"];
           description?: NonNullable<Json>;
           duration_text?: string | null;
+          entry_requirements?: string | null;
           fee_amount?: number | null;
           fee_currency?: string;
           id?: string;
@@ -1114,8 +1236,12 @@ export type Database = {
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
           summary?: string | null;
+          syllabus?: string[];
           title?: string;
           updated_at?: string;
+          venue?: string | null;
+          what_to_bring?: string | null;
+          who_for?: string | null;
         };
         Relationships: [];
       };
@@ -2597,6 +2723,7 @@ export type Database = {
           photo_crop: string;
           photo_path: string | null;
           position: string | null;
+          qualifications: string | null;
           sort_order: number;
           status: Database["public"]["Enums"]["content_status"];
           updated_at: string;
@@ -2613,6 +2740,7 @@ export type Database = {
           photo_crop?: string;
           photo_path?: string | null;
           position?: string | null;
+          qualifications?: string | null;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
           updated_at?: string;
@@ -2628,6 +2756,7 @@ export type Database = {
           photo_crop?: string;
           photo_path?: string | null;
           position?: string | null;
+          qualifications?: string | null;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
           updated_at?: string;
@@ -3210,6 +3339,21 @@ export type Database = {
         }[];
       };
       complete_lesson: { Args: { lesson: string }; Returns: string };
+      course_dates: {
+        Args: { course: string };
+        Returns: {
+          delivery: string;
+          ends_on: string;
+          id: string;
+          location: string;
+          note: string;
+          places: number;
+          places_left: number;
+          starts_on: string;
+          time_text: string;
+          trainer_name: string;
+        }[];
+      };
       course_outline: {
         Args: { course: string };
         Returns: {
@@ -3230,6 +3374,18 @@ export type Database = {
       course_registration_counts: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      course_trainer_profiles: {
+        Args: { course: string };
+        Returns: {
+          bio: string;
+          full_name: string;
+          id: string;
+          job_title: string;
+          photo_crop: Json;
+          photo_path: string;
+          qualifications: string;
+        }[];
       };
       credential_counts: {
         Args: Record<PropertyKey, never>;
@@ -3413,6 +3569,7 @@ export type Database = {
           needs?: string;
           organisation?: string;
           phone?: string;
+          session?: string;
           website?: string;
           whatsapp?: boolean;
         };
