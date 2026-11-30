@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CourseCard } from "@/components/cards";
-import { ButtonLink, EmptyState, PageHero, Pathway, Section } from "@/components/ui";
+import {
+  ButtonLink,
+  EmptyState,
+  PageHero,
+  Pathway,
+  Section,
+} from "@/components/ui";
 import { getCourses, bannerFor } from "@/lib/content";
 import { STUDENT_PATHWAY } from "@/lib/site-copy";
 
@@ -9,7 +15,8 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "ChaseCare Academy",
-  description: "Care training, CPD and professional development — including our signature Care Beyond Care course.",
+  description:
+    "Care training, CPD and professional development — including our signature Care Beyond Care course.",
 };
 
 export default async function AcademyPage() {
@@ -26,14 +33,16 @@ export default async function AcademyPage() {
         intro="Competency-based training, continuous professional development and courses for parents and young people starting out in care."
         actions={
           <>
-            <ButtonLink href="/academy/register">Register for a Course</ButtonLink>
-            <ButtonLink href="/academy/workforce-standards" variant="light">
-              Our workforce standards
+            <ButtonLink href="#courses">Explore Courses</ButtonLink>
+            <ButtonLink href="/academy/register" variant="light">
+              Register for a course
             </ButtonLink>
           </>
         }
       />
 
+      {/* "Explore Courses" lands here. */}
+      <div id="courses" className="scroll-mt-28" />
       {signature.length > 0 && (
         <Section eyebrow="Signature course" title="Care Beyond Care">
           <div className="grid gap-5 md:grid-cols-2">
@@ -53,15 +62,20 @@ export default async function AcademyPage() {
           </div>
         ) : (
           <EmptyState title="Course dates are being finalised">
-            <Link href="/contact?topic=course_registration" className="font-semibold text-brand-700 underline">
+            <Link
+              href="/contact?topic=course_registration"
+              className="font-semibold text-brand-700 underline"
+            >
               Register your interest
             </Link>{" "}
             and we&apos;ll let you know when the next intake opens.
           </EmptyState>
         )}
         <p className="mt-8 max-w-3xl text-sm text-muted">
-          Certificates: we clearly distinguish Chase internal certificates, CPD courses and courses with recognised external
-          accreditation. A course is only described as accredited when that accreditation has been obtained.
+          Certificates: we clearly distinguish Chase internal certificates, CPD
+          courses and courses with recognised external accreditation. A course
+          is only described as accredited when that accreditation has been
+          obtained.
         </p>
       </Section>
 
@@ -73,14 +87,21 @@ export default async function AcademyPage() {
       >
         <Pathway steps={STUDENT_PATHWAY} />
         <div className="mt-8">
-          <ButtonLink href="/academy/register?as=student">Start Your Care Career</ButtonLink>
+          <ButtonLink href="/academy/register?as=student">
+            Start Your Care Career
+          </ButtonLink>
         </div>
       </Section>
 
-      <Section tone="tint" eyebrow="Parent & Family Learning Centre" title="Training for parents">
+      <Section
+        tone="tint"
+        eyebrow="Parent & Family Learning Centre"
+        title="Training for parents"
+      >
         <p className="max-w-3xl text-lg text-muted">
-          Understand special educational needs and disability: autism, communication, positive behaviour support, inclusive
-          education, routines, emotional regulation and working with schools.
+          Understand special educational needs and disability: autism,
+          communication, positive behaviour support, inclusive education,
+          routines, emotional regulation and working with schools.
         </p>
         <div className="mt-6">
           <ButtonLink href="/parent-and-family-learning" variant="secondary">
