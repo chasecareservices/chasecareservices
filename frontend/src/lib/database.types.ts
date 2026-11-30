@@ -2438,10 +2438,12 @@ export type Database = {
           created_at: string;
           cta_label: string | null;
           description: string | null;
+          how_it_works: string[];
           id: string;
           image_path: string | null;
           includes: string[];
           name: string;
+          pricing: string | null;
           seo_description: string | null;
           seo_title: string | null;
           service_group: Database["public"]["Enums"]["service_group"];
@@ -2458,10 +2460,12 @@ export type Database = {
           created_at?: string;
           cta_label?: string | null;
           description?: string | null;
+          how_it_works?: string[];
           id?: string;
           image_path?: string | null;
           includes?: string[];
           name: string;
+          pricing?: string | null;
           seo_description?: string | null;
           seo_title?: string | null;
           service_group?: Database["public"]["Enums"]["service_group"];
@@ -2477,10 +2481,12 @@ export type Database = {
           created_at?: string;
           cta_label?: string | null;
           description?: string | null;
+          how_it_works?: string[];
           id?: string;
           image_path?: string | null;
           includes?: string[];
           name?: string;
+          pricing?: string | null;
           seo_description?: string | null;
           seo_title?: string | null;
           service_group?: Database["public"]["Enums"]["service_group"];

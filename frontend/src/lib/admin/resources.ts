@@ -212,6 +212,21 @@ export const RESOURCES: Resource[] = [
         wide: true,
       },
       {
+        name: "how_it_works",
+        label: "How it works",
+        type: "lines",
+        wide: true,
+        hint: "One step per line, in order (e.g. \"Free care assessment at home\"). Leave empty to show our standard steps.",
+      },
+      {
+        name: "pricing",
+        label: "Pricing",
+        type: "textarea",
+        max: 1000,
+        wide: true,
+        hint: "How pricing works, e.g. \"From GH₵ 250 per visit\" or \"Quoted after a free assessment\". Leave empty for our standard wording.",
+      },
+      {
         name: "image_path",
         label: "Photo",
         type: "image",
