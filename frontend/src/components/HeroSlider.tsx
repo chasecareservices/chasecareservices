@@ -13,39 +13,63 @@ const VIDEO_FALLBACK_MS = 10000;
 const VIDEO_MAX_MS = 5 * 60_000;
 
 /**
- * Silent background video. Starts from the beginning each time its slide shows and plays to
+ * Background video, silent unless the visitor turns the sound on. Starts from the beginning each time its slide shows and plays to
  * the end once; the slider then moves on. With only one slide it simply loops.
  */
 function HeroVideo({
   video,
   playing,
   loop,
+  sound,
   focus,
   onEnded,
   onFailed,
+  onSoundBlocked,
 }: {
   video: SiteVideo;
   playing: boolean;
   loop: boolean;
+  /** The visitor turned the sound on. */
+  sound: boolean;
   focus?: string;
   onEnded: () => void;
   onFailed: () => void;
+  onSoundBlocked: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // Browsers only start a video by itself when it's silent; with sound it may be refused,
+  // in which case it carries on silently and the sound button goes back to "off".
+  const start = (el: HTMLVideoElement) =>
+    el.play().catch(() => {
+      if (!el.muted) {
+        el.muted = true;
+        onSoundBlocked();
+        el.play().catch(onFailed);
+      } else onFailed(); // autoplay refused (e.g. low-power mode): the poster stays
+    });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (playing) {
       el.currentTime = 0;
-      el.play().catch(onFailed); // autoplay can be refused (e.g. low-power mode): the poster stays
+      el.muted = !sound;
+      start(el);
     } else el.pause();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the slide comes and goes
   }, [playing]);
+  // Turning the sound on or off while the video plays (a tap, so the browser allows sound).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !playing) return;
+    el.muted = !sound;
+    if (sound && el.paused) start(el);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the sound setting changes
+  }, [sound]);
   return (
     <video
       ref={ref}
       aria-hidden="true"
-      muted
+      muted={!sound}
       loop={loop}
       playsInline
       preload={playing ? "auto" : "metadata"}
@@ -145,6 +169,9 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     else setIndex((i) => (i + 1) % count);
   }, [count, paused, reducedMotion]);
   const onVideoFailed = useCallback(() => setVideoFailed(true), []);
+  // Sound is off until the visitor asks for it, then stays on for the rest of their visit.
+  const [sound, setSound] = useState(false);
+  const onSoundBlocked = useCallback(() => setSound(false), []);
 
   if (!count) return null;
 
@@ -154,9 +181,14 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       aria-roledescription="carousel"
       aria-label="Highlights"
       className="relative isolate overflow-hidden bg-brand-900 text-white"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      // Only a real mouse pauses on hover: a tap on a phone would otherwise pause it for good.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
+      // Keyboard users get time to read; a tap or click (e.g. the sound button) doesn't stop the slider.
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches?.(":focus-visible"))
+          setPaused(true);
+      }}
       onBlur={(e) => {
         if (!regionRef.current?.contains(e.relatedTarget as Node))
           setPaused(false);
@@ -202,9 +234,11 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     video={slide.video}
                     playing={active}
                     loop={count < 2}
+                    sound={sound}
                     focus={slide.image.focus}
                     onEnded={onVideoEnded}
                     onFailed={onVideoFailed}
+                    onSoundBlocked={onSoundBlocked}
                   />
                 )}
                 {/* Phones: blend the bottom of the video into the purple text area. */}
@@ -266,6 +300,38 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   ))}
                 </div>
               </div>
+              {slide.video && !reducedMotion && !videoFailed && (
+                <button
+                  type="button"
+                  onClick={() => setSound((on) => !on)}
+                  aria-pressed={sound}
+                  aria-label={
+                    sound
+                      ? "Turn the video sound off"
+                      : "Turn the video sound on"
+                  }
+                  className="absolute right-3 top-[calc(56.25vw-3.5rem)] z-20 flex min-h-11 items-center gap-2 rounded-full bg-brand-950/75 px-4 text-sm font-semibold text-white ring-1 ring-white/40 backdrop-blur hover:bg-brand-950/90 sm:bottom-24 sm:right-6 sm:top-auto lg:right-8"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                    {sound ? (
+                      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+                    ) : (
+                      <path d="m16 9 5 6m0-6-5 6" />
+                    )}
+                  </svg>
+                  {sound ? "Sound on" : "Turn sound on"}
+                </button>
+              )}
             </div>
           );
         })}

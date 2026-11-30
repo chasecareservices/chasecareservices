@@ -18,31 +18,52 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
-  const seo = (settings.default_seo ?? {}) as { title?: string; description?: string };
-  const title = seo.title ?? `${settings.organisation_name} — ${settings.tagline}`;
+  const seo = (settings.default_seo ?? {}) as {
+    title?: string;
+    description?: string;
+  };
+  const title =
+    seo.title ?? `${settings.organisation_name} — ${settings.tagline}`;
   const description =
     seo.description ??
-    "Professional, person-centred care and support for individuals and families in Ghana and across the diaspora.";
+    "Trusted home care, caregiver training and family support in Ghana and across the diaspora. Trained, compassionate caregivers in the comfort of your home.";
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    ),
     title: { default: title, template: `%s | ${settings.organisation_name}` },
     description,
+    // What WhatsApp, Facebook, LinkedIn, X and others show when someone shares a link.
+    // Each page's own title and description are used (they fall back to the site's).
     openGraph: {
       type: "website",
       siteName: settings.organisation_name,
-      title,
-      description,
-      images: [{ url: "/brand/chase-care-hero.jpg", width: 640, height: 640, alt: "Chase Care Services" }],
+      locale: "en_GB",
+      images: [
+        {
+          url: "/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: `${settings.organisation_name}: ${settings.tagline}`,
+        },
+      ],
     },
+    twitter: { card: "summary_large_image", images: ["/og-image.jpg"] },
     // Ownership codes from Google Search Console and Bing Webmaster Tools (set in Vercel).
     verification: {
-      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
-      ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+      ...(process.env.GOOGLE_SITE_VERIFICATION
+        ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+        : {}),
+      ...(process.env.BING_SITE_VERIFICATION
+        ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+        : {}),
     },
   };
 }
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const settings = await getSiteSettings();
   const seo = (settings.default_seo ?? {}) as { description?: string };
   const structured = organisationJsonLd({
@@ -60,7 +81,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {/* Applies saved accessibility choices before the page is shown (no flash). */}
         <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Organisation name, logo and contacts for Google and Bing search results. */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(structured) }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdString(structured) }}
+        />
       </head>
       <body className="min-h-screen antialiased">
         <Suspense fallback={null}>
