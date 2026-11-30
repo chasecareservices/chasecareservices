@@ -5,6 +5,7 @@ import "@fontsource/cinzel/700.css";
 import "./globals.css";
 import { Suspense } from "react";
 import { A11yMenu } from "@/components/A11yMenu";
+import { SiteAnalytics } from "@/components/analytics/SiteAnalytics";
 import { NavigationProgress } from "@/components/feedback/NavigationProgress";
 import { TranslateLoader } from "@/components/language/TranslateLoader";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11y";
@@ -92,6 +93,7 @@ export default async function RootLayout({
         </Suspense>
         {children}
         <A11yMenu />
+        <SiteAnalytics />
         <TranslateLoader />
       </body>
     </html>

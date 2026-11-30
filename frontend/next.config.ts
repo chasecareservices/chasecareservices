@@ -7,7 +7,15 @@ const storageHost = supabaseUrl ? new URL(supabaseUrl) : null;
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // A new value on every deployment: the care worker app uses it to offer "Update now".
-  env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.VERCEL_DEPLOYMENT_ID ?? String(Date.now()) },
+  env: {
+    NEXT_PUBLIC_BUILD_ID:
+      process.env.VERCEL_GIT_COMMIT_SHA ??
+      process.env.VERCEL_DEPLOYMENT_ID ??
+      String(Date.now()),
+    // Vercel Web Analytics only exists on Vercel's live site (not on previews or a developer's computer).
+    NEXT_PUBLIC_VERCEL_ANALYTICS:
+      process.env.VERCEL_ENV === "production" ? "1" : "",
+  },
   // Staff upload photos (up to 10 MB) through server actions.
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   images: {
@@ -34,25 +42,42 @@ const nextConfig: NextConfig = {
           // forms post somewhere else; any http:// link on the page is upgraded to https://.
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests",
           },
           // Pages opened from this site can't reach back into it (and vice versa).
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
+          },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
         ],
       },
       {
         // The care worker portal may ask for the phone's location (to confirm visits).
         // Location stays blocked on every other page. Later rules override earlier ones.
         source: "/portal/:path*",
-        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }],
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(self)",
+          },
+        ],
       },
       {
         // The "I need care" form can use the phone's location to pin where care will happen.
         source: "/register/:path*",
-        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }],
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(self)",
+          },
+        ],
       },
     ];
   },
