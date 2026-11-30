@@ -28,6 +28,16 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Browsers must always use HTTPS for this site (2 years).
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          // No other site can frame these pages, inject a <base> tag, load plugins, or have our
+          // forms post somewhere else; any http:// link on the page is upgraded to https://.
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests",
+          },
+          // Pages opened from this site can't reach back into it (and vice versa).
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
