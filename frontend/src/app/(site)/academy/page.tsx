@@ -9,6 +9,7 @@ import {
   Section,
 } from "@/components/ui";
 import { getCourses, bannerFor } from "@/lib/content";
+import { pathwayCourses } from "@/lib/pathway";
 import { STUDENT_PATHWAY } from "@/lib/site-copy";
 
 export const revalidate = 300;
@@ -23,6 +24,7 @@ export default async function AcademyPage() {
   const courses = await getCourses();
   const signature = courses.filter((c) => c.is_signature);
   const others = courses.filter((c) => !c.is_signature);
+  const pathway = pathwayCourses(courses);
 
   return (
     <>
@@ -78,6 +80,35 @@ export default async function AcademyPage() {
           obtained.
         </p>
       </Section>
+
+      {pathway.length > 1 && (
+        <Section
+          eyebrow="Learning pathway"
+          title="Your path to becoming a professional caregiver"
+          intro="Start at step 1 and build up, from the basics of care to specialist skills, first aid and practical placement. Each course recommends the next."
+        >
+          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pathway.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/academy/${c.slug}`}
+                  className="flex h-full items-start gap-4 rounded-2xl bg-white p-5 ring-1 ring-brand-100 transition hover:-translate-y-0.5 hover:ring-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                >
+                  <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-brand-800 font-bold text-white">
+                    {c.pathway_step}
+                  </span>
+                  <span>
+                    <span className="sr-only">Step {c.pathway_step}: </span>
+                    <span className="block font-bold text-brand-900">{c.title}</span>
+                    {c.duration_text && <span className="block text-sm text-muted">{c.duration_text}</span>}
+                    {c.practical_required && <span className="mt-1 block text-xs font-semibold text-accent-700">Includes a practical assessment</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
 
       <Section
         id="student-programme"

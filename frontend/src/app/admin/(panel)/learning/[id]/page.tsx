@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteLesson, deleteQuestion, deleteSession, enrolLearner, saveCourseTrainers, saveLearningSettings, saveLesson, saveQuestion, saveSession, setEnrolmentStatus } from "../actions";
+import { deleteLesson, deleteQuestion, deleteSession, enrolLearner, recordPractical, saveCourseTrainers, saveLearningSettings, saveLesson, saveQuestion, saveSession, setEnrolmentStatus } from "../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { LessonFields, QuestionFields } from "@/components/admin/LessonFields";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
@@ -27,6 +27,9 @@ const SAVED: Record<string, string> = {
   "date-added": "Date added. It now shows on the course page.",
   "date-deleted": "Date deleted.",
   trainers: "Trainers saved.",
+  "practical-certified": "Practical signed off. The course is complete and the certificate has been issued.",
+  "practical-passed": "Practical signed off. The certificate will be issued as soon as they pass the theory.",
+  "practical-not-yet": "Practical result saved as \u201cnot yet\u201d. The certificate is held back until it's signed off.",
 };
 
 export default async function LearningCourseAdmin({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -36,10 +39,10 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sb = staff.supabase;
   const [{ data: c }, { data: lessons }, { data: questions }, { data: enrolments }] = await Promise.all([
-    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount").eq("id", id).maybeSingle(),
+    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount, practical_required, practical_description").eq("id", id).maybeSingle(),
     sb.from("course_lessons").select("*").eq("course_id", id).order("sort_order").order("created_at"),
     sb.from("course_quiz_questions").select("*").eq("course_id", id).order("sort_order").order("created_at"),
-    sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at").eq("course_id", id).order("enrolled_at", { ascending: false }),
+    sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at, theory_passed_at, practical_passed_at, practical_note").eq("course_id", id).order("enrolled_at", { ascending: false }),
   ]);
   if (!c) notFound();
   const [{ data: sessions }, { data: trainers }, { data: linked }, { data: sessionRegs }] = await Promise.all([
@@ -63,6 +66,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
         sb.from("certificates").select("enrolment_id, number, revoked_at").in("enrolment_id", enrolIds),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const lessonChoices = (lessons ?? []).map((l) => ({ id: l.id, title: l.title }));
   const canEdit = staff.can("academy.edit");
   const canCreate = staff.can("academy.create");
   const canDelete = staff.can("academy.delete");
@@ -117,6 +121,18 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                     <input name="cpd_hours" type="number" min={0} step="0.5" defaultValue={c.cpd_hours ?? ""} className={adminInput} />
                   </label>
                 </div>
+              </div>
+              <div className="mt-4 rounded-xl bg-brand-50 p-4">
+                <label className="flex items-center gap-3 text-sm">
+                  <input type="checkbox" name="practical_required" defaultChecked={c.practical_required} className="h-5 w-5 accent-brand-800" />
+                  <span>
+                    <strong>Practical assessment needed</strong>: a trainer must sign off a practical (in person or by live video) before the certificate is issued. Use for First Aid, Manual Handling and other hands-on skills.
+                  </span>
+                </label>
+                <label className="mt-3 block text-sm font-medium text-brand-900">
+                  What the practical involves (shown to learners)
+                  <input name="practical_description" maxLength={1000} defaultValue={c.practical_description ?? ""} placeholder="e.g. CPR on a manikin, the recovery position and helping someone who is choking, with the trainer" className={adminInput} />
+                </label>
               </div>
               {c.status !== "published" && <p className="mt-3 text-sm text-amber-900">Note: the course page is {c.status}. Learners can still study it once enrolled.</p>}
             </ActionForm>
@@ -295,7 +311,8 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
         <section id="assessment" className="scroll-mt-24">
           <Card title={`Assessment (pass mark ${c.pass_mark}%)`}>
             <p className="mb-4 text-sm text-muted">
-              Learners take it after finishing every lesson. Without questions, finishing the last lesson completes the course. Learners never see the correct answers.
+              <strong>Final assessment</strong> questions are marked after the last lesson; without any, finishing the last lesson passes the theory. Learners see which answers they got wrong, and the correct answers and explanations only once they pass.{" "}
+              <strong>Knowledge checks</strong> are practice questions shown at the end of a lesson, with instant feedback. Add a care scenario to make a question realistic.
             </p>
             <ol className="space-y-2">
               {(questions ?? []).map((q, i) => (
@@ -305,7 +322,10 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                       <span className="font-semibold text-brand-900">
                         {i + 1}. {q.question}
                       </span>
-                      <span className="block text-xs text-muted">Correct: {q.options[q.correct_option]}</span>
+                      <span className="block text-xs text-muted">
+                        {q.lesson_id ? `Knowledge check after: ${(lessons ?? []).find((l) => l.id === q.lesson_id)?.title ?? "a lesson"}` : "Final assessment"}
+                        {q.scenario ? " · with scenario" : ""} · Correct: {q.options[q.correct_option]}
+                      </span>
                     </summary>
                     <div className="border-t border-gray-200 p-4">
                       {canEdit && (
@@ -313,7 +333,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                           <ActionForm action={saveQuestion} submitLabel="Save question" inline>
                             <input type="hidden" name="course" value={c.id} />
                             <input type="hidden" name="question_id" value={q.id} />
-                            <QuestionFields q={q} idPrefix={`q-${q.id}`} />
+                            <QuestionFields q={q} idPrefix={`q-${q.id}`} lessons={lessonChoices} />
                           </ActionForm>
                           <div className="mt-3">
                             <ActionForm action={deleteQuestion} submitLabel="Delete question" inline secondary confirm="Delete this question?">
@@ -334,7 +354,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                 <div className="mt-3">
                   <ActionForm action={saveQuestion} submitLabel="Add question" inline>
                     <input type="hidden" name="course" value={c.id} />
-                    <QuestionFields idPrefix="new-q" q={{ sort_order: (questions?.length ?? 0) + 1 }} />
+                    <QuestionFields idPrefix="new-q" q={{ sort_order: (questions?.length ?? 0) + 1 }} lessons={lessonChoices} />
                   </ActionForm>
                 </div>
               </details>
@@ -408,8 +428,35 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                               </>
                             ) : e.status === "withdrawn" ? (
                               "Withdrawn"
+                            ) : e.theory_passed_at && c.practical_required && !e.practical_passed_at ? (
+                              <span className="font-semibold text-amber-900">Theory passed · practical needed</span>
                             ) : (
                               "Learning"
+                            )}
+                            {c.practical_required && e.status !== "withdrawn" && (
+                              <span className="block text-xs text-muted">
+                                Practical: {e.practical_passed_at ? `signed off ${formatDateTime(e.practical_passed_at)}` : e.practical_note ? "not yet" : "not assessed"}
+                                {e.practical_note ? ` · ${e.practical_note}` : ""}
+                              </span>
+                            )}
+                            {canEdit && c.practical_required && e.status === "enrolled" && !e.practical_passed_at && (
+                              <details className="mt-1">
+                                <summary className="cursor-pointer text-xs font-semibold text-brand-700 underline">Record practical</summary>
+                                <ActionForm action={recordPractical} submitLabel="Save result" inline className="mt-2 space-y-2">
+                                  <input type="hidden" name="course" value={c.id} />
+                                  <input type="hidden" name="enrolment" value={e.id} />
+                                  <fieldset className="flex flex-wrap gap-3 text-sm">
+                                    <legend className="sr-only">Result</legend>
+                                    <label className="flex items-center gap-2">
+                                      <input type="radio" name="result" value="passed" required className="h-4 w-4 accent-brand-800" /> Passed
+                                    </label>
+                                    <label className="flex items-center gap-2">
+                                      <input type="radio" name="result" value="not_yet" className="h-4 w-4 accent-brand-800" /> Not yet
+                                    </label>
+                                  </fieldset>
+                                  <input name="note" maxLength={1000} placeholder="Note, e.g. Confident CPR; practise hand position" className={adminInput} />
+                                </ActionForm>
+                              </details>
                             )}
                           </td>
                           <td className="py-2">

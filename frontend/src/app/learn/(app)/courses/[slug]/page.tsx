@@ -12,9 +12,9 @@ export default async function LearnCourse({ params, searchParams }: Props) {
   const { completed, enrolled, lessons: lessonsDone } = await searchParams;
   const learner = await requireLearner();
   const sb = learner.supabase;
-  const { data: course } = await sb.from("courses").select("id, slug, title, summary, cpd_hours, pass_mark, certification_type").eq("slug", slug).maybeSingle();
+  const { data: course } = await sb.from("courses").select("id, slug, title, summary, cpd_hours, pass_mark, certification_type, practical_required, practical_description").eq("slug", slug).maybeSingle();
   if (!course) notFound();
-  const { data: enrolment } = await sb.from("course_enrolments").select("id, status").eq("course_id", course.id).eq("user_id", learner.user.id).maybeSingle();
+  const { data: enrolment } = await sb.from("course_enrolments").select("id, status, theory_passed_at, practical_passed_at, practical_note").eq("course_id", course.id).eq("user_id", learner.user.id).maybeSingle();
   if (!enrolment || enrolment.status === "withdrawn") notFound();
   const [{ data: lessons }, { data: progress }, { data: quiz }, { data: cert }, { data: attempts }] = await Promise.all([
     sb.from("course_lessons").select("id, section, title, minutes").eq("course_id", course.id).order("sort_order").order("created_at"),
@@ -30,6 +30,7 @@ export default async function LearnCourse({ params, searchParams }: Props) {
   const hasQuiz = (quiz ?? []).length > 0;
   const isComplete = enrolment.status === "completed";
   const last = attempts?.[0];
+  const awaitingPractical = !isComplete && course.practical_required && !!enrolment.theory_passed_at && !enrolment.practical_passed_at;
 
   return (
     <div>
@@ -49,7 +50,17 @@ export default async function LearnCourse({ params, searchParams }: Props) {
         </div>
       )}
       {enrolled && <p role="status" className="mb-6 rounded-2xl bg-brand-50 p-4 font-semibold text-brand-900 ring-1 ring-brand-200">You&apos;re enrolled. Start with the first lesson below.</p>}
-      {lessonsDone && hasQuiz && !isComplete && (
+      {awaitingPractical && (
+        <div role="status" className="mb-6 rounded-2xl bg-accent-50 p-5 text-ink ring-1 ring-accent-200">
+          <p className="text-lg font-bold text-brand-900">Theory passed ✓ · one step left: your practical assessment</p>
+          <p className="mt-1">
+            A trainer will check your skills in person (or by live video), then your certificate is issued. We&apos;ll contact you to arrange it.
+          </p>
+          {course.practical_description && <p className="mt-2 text-sm">What it involves: {course.practical_description}</p>}
+          {enrolment.practical_note && <p className="mt-2 text-sm">Trainer&apos;s note: {enrolment.practical_note}</p>}
+        </div>
+      )}
+      {lessonsDone && hasQuiz && !isComplete && !awaitingPractical && (
         <p role="status" className="mb-6 rounded-2xl bg-accent-50 p-4 font-semibold text-ink ring-1 ring-accent-200">
           You&apos;ve finished every lesson. Now take the assessment.
         </p>
@@ -61,6 +72,7 @@ export default async function LearnCourse({ params, searchParams }: Props) {
         {CERT_TYPE_LABEL[course.certification_type]}
         {course.cpd_hours ? ` · ${formatHours(Number(course.cpd_hours))} CPD` : ""}
         {hasQuiz ? ` · Assessment pass mark ${course.pass_mark}%` : ""}
+        {course.practical_required ? " · Includes a practical assessment with a trainer" : ""}
       </p>
 
       <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
@@ -77,13 +89,13 @@ export default async function LearnCourse({ params, searchParams }: Props) {
             <Link href={`/learn/courses/${course.slug}/lessons/${next.id}`} className="inline-flex min-h-12 items-center rounded-full bg-accent-500 px-6 font-semibold text-brand-950 hover:bg-accent-400">
               {doneCount ? "Continue" : "Start the course"}
             </Link>
-          ) : hasQuiz && !isComplete ? (
+          ) : hasQuiz && !isComplete && !awaitingPractical ? (
             <Link href={`/learn/courses/${course.slug}/assessment`} className="inline-flex min-h-12 items-center rounded-full bg-accent-500 px-6 font-semibold text-brand-950 hover:bg-accent-400">
               Take the assessment
             </Link>
           ) : null}
         </div>
-        {last && !isComplete && (
+        {last && !isComplete && !awaitingPractical && (
           <p className="mt-3 text-sm text-muted">
             Last assessment: {last.score} of {last.total} ({percent(last.score, last.total)}%). You need {course.pass_mark}%.
           </p>

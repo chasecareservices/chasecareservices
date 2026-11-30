@@ -31,7 +31,7 @@ export type Field = {
   options?: Option[];
   /** Options loaded from another table: [table, value column, label column]. */
   optionsFrom?: {
-    table: "post_categories" | "product_categories" | "navigation_items";
+    table: "post_categories" | "product_categories" | "navigation_items" | "courses";
     value: string;
     label: string;
     filter?: Record<string, string>;
@@ -469,6 +469,19 @@ export const RESOURCES: Resource[] = [
         type: "text",
         max: 300,
         hint: "Used for any date without its own location, e.g. Chase Care training room, East Legon, Accra.",
+      },
+      {
+        name: "pathway_step",
+        label: "Step in the learning pathway",
+        type: "number",
+        hint: "1 = first course to take. Leave empty if it isn't part of the pathway. The pathway shows on the Academy page.",
+      },
+      {
+        name: "next_course_id",
+        label: "Recommended next course",
+        type: "select",
+        hint: "Suggested to learners when they finish this course. Empty: the next step in the pathway.",
+        optionsFrom: { table: "courses", value: "id", label: "title" },
       },
       {
         name: "duration_text",

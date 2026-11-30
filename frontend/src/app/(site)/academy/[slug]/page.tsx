@@ -181,6 +181,12 @@ export default async function CoursePage({ params }: Props) {
                 Assessment &amp; certificate
               </h2>
               {course.assessment && <p className="mb-4 whitespace-pre-line text-lg leading-relaxed">{course.assessment}</p>}
+              {course.practical_required && (
+                <p className="mb-4 rounded-2xl bg-accent-50 p-4 text-sm leading-relaxed text-ink">
+                  <strong className="text-brand-900">Includes a practical assessment.</strong> A trainer checks your skills in person (or by live video) before your
+                  certificate is issued{course.practical_description ? `: ${course.practical_description}` : ""}.
+                </p>
+              )}
               <div className="rounded-2xl border border-brand-100 p-5">
                 <p className="font-semibold text-brand-900">{certificationLabel(course.certification_type)}</p>
                 <p className="mt-1 text-sm text-muted">{CERTIFICATE_EXPLAINED[course.certification_type] ?? ""}</p>

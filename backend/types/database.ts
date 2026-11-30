@@ -806,8 +806,12 @@ export type Database = {
           enrolled_at: string;
           enrolled_by: string | null;
           id: string;
+          practical_by: string | null;
+          practical_note: string | null;
+          practical_passed_at: string | null;
           source: string;
           status: string;
+          theory_passed_at: string | null;
           user_id: string;
         };
         ComputedFields: never;
@@ -817,8 +821,12 @@ export type Database = {
           enrolled_at?: string;
           enrolled_by?: string | null;
           id?: string;
+          practical_by?: string | null;
+          practical_note?: string | null;
+          practical_passed_at?: string | null;
           source?: string;
           status?: string;
+          theory_passed_at?: string | null;
           user_id: string;
         };
         Update: {
@@ -827,8 +835,12 @@ export type Database = {
           enrolled_at?: string;
           enrolled_by?: string | null;
           id?: string;
+          practical_by?: string | null;
+          practical_note?: string | null;
+          practical_passed_at?: string | null;
           source?: string;
           status?: string;
+          theory_passed_at?: string | null;
           user_id?: string;
         };
         Relationships: [
@@ -851,6 +863,7 @@ export type Database = {
       course_lessons: {
         Row: {
           body: string | null;
+          captions_url: string | null;
           course_id: string;
           created_at: string;
           id: string;
@@ -861,12 +874,14 @@ export type Database = {
           section: string | null;
           sort_order: number;
           title: string;
+          transcript: string | null;
           updated_at: string;
           video_url: string | null;
         };
         ComputedFields: never;
         Insert: {
           body?: string | null;
+          captions_url?: string | null;
           course_id: string;
           created_at?: string;
           id?: string;
@@ -877,11 +892,13 @@ export type Database = {
           section?: string | null;
           sort_order?: number;
           title: string;
+          transcript?: string | null;
           updated_at?: string;
           video_url?: string | null;
         };
         Update: {
           body?: string | null;
+          captions_url?: string | null;
           course_id?: string;
           created_at?: string;
           id?: string;
@@ -892,6 +909,7 @@ export type Database = {
           section?: string | null;
           sort_order?: number;
           title?: string;
+          transcript?: string | null;
           updated_at?: string;
           video_url?: string | null;
         };
@@ -912,8 +930,10 @@ export type Database = {
           created_at: string;
           explanation: string | null;
           id: string;
+          lesson_id: string | null;
           options: string[];
           question: string;
+          scenario: string | null;
           sort_order: number;
         };
         ComputedFields: never;
@@ -923,8 +943,10 @@ export type Database = {
           created_at?: string;
           explanation?: string | null;
           id?: string;
+          lesson_id?: string | null;
           options: string[];
           question: string;
+          scenario?: string | null;
           sort_order?: number;
         };
         Update: {
@@ -933,8 +955,10 @@ export type Database = {
           created_at?: string;
           explanation?: string | null;
           id?: string;
+          lesson_id?: string | null;
           options?: string[];
           question?: string;
+          scenario?: string | null;
           sort_order?: number;
         };
         Relationships: [
@@ -943,6 +967,13 @@ export type Database = {
             columns: ["course_id"];
             isOneToOne: false;
             referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "course_quiz_questions_lesson_id_fkey";
+            columns: ["lesson_id"];
+            isOneToOne: false;
+            referencedRelation: "course_lessons";
             referencedColumns: ["id"];
           },
         ];
@@ -1156,8 +1187,12 @@ export type Database = {
           image_path: string | null;
           is_signature: boolean;
           learning_outcomes: string[];
+          next_course_id: string | null;
           online_enabled: boolean;
           pass_mark: number;
+          pathway_step: number | null;
+          practical_description: string | null;
+          practical_required: boolean;
           self_enrol: boolean;
           seo_description: string | null;
           seo_title: string | null;
@@ -1192,8 +1227,12 @@ export type Database = {
           image_path?: string | null;
           is_signature?: boolean;
           learning_outcomes?: string[];
+          next_course_id?: string | null;
           online_enabled?: boolean;
           pass_mark?: number;
+          pathway_step?: number | null;
+          practical_description?: string | null;
+          practical_required?: boolean;
           self_enrol?: boolean;
           seo_description?: string | null;
           seo_title?: string | null;
@@ -1227,8 +1266,12 @@ export type Database = {
           image_path?: string | null;
           is_signature?: boolean;
           learning_outcomes?: string[];
+          next_course_id?: string | null;
           online_enabled?: boolean;
           pass_mark?: number;
+          pathway_step?: number | null;
+          practical_description?: string | null;
+          practical_required?: boolean;
           self_enrol?: boolean;
           seo_description?: string | null;
           seo_title?: string | null;
@@ -1243,7 +1286,15 @@ export type Database = {
           what_to_bring?: string | null;
           who_for?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "courses_next_course_id_fkey";
+            columns: ["next_course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       data_requests: {
         Row: {
@@ -3368,6 +3419,7 @@ export type Database = {
           id: string;
           options: string[];
           question: string;
+          scenario: string;
           sort_order: number;
         }[];
       };
@@ -3492,6 +3544,17 @@ export type Database = {
       is_learner: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_worker_profile: { Args: { uid: string }; Returns: boolean };
+      lesson_checks: {
+        Args: { lesson: string };
+        Returns: {
+          correct_option: number;
+          explanation: string;
+          id: string;
+          options: string[];
+          question: string;
+          scenario: string;
+        }[];
+      };
       list_care_workers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3541,6 +3604,23 @@ export type Database = {
         }[];
       };
       person_data: { Args: { lookup: string }; Returns: Json };
+      quiz_review: {
+        Args: { course: string };
+        Returns: {
+          chosen: number;
+          correct_option: number;
+          explanation: string;
+          is_correct: boolean;
+          n: number;
+          options: string[];
+          question: string;
+          scenario: string;
+        }[];
+      };
+      record_practical: {
+        Args: { enrolment: string; note?: string; passed: boolean };
+        Returns: string;
+      };
       recruitment_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -3643,6 +3723,7 @@ export type Database = {
           certificate_number: string;
           pass_mark: number;
           passed: boolean;
+          practical_pending: boolean;
           score: number;
           total: number;
         }[];
