@@ -1,3 +1,4 @@
+import { AuthLinkRescue } from "@/components/auth/AuthLinkRescue";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -7,6 +8,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <Header />
+      <AuthLinkRescue />
       <main id="main" className="pb-20 sm:pb-0">
         {children}
       </main>
