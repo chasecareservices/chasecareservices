@@ -6,9 +6,9 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export default function LearnLoginPage() {
   return (
-    <AuthCard subtitle="ChaseCare Academy" title="Sign in to your courses" intro="Use the email and password from your ChaseCare Academy or Chase Care invitation.">
+    <AuthCard area="learner" title="Sign in to your courses" intro="Use the email and password from your ChaseCare Academy or Chase Care invitation.">
       <Suspense>
-        <LoginForm home="/learn" />
+        <LoginForm home="/learn" area="learner" />
       </Suspense>
     </AuthCard>
   );

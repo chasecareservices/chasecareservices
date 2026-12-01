@@ -7,12 +7,12 @@ import { LoginForm } from "@/components/auth/LoginForm";
 export default function PortalLoginPage() {
   return (
     <AuthCard
-      subtitle="Care worker portal"
-      title="Sign in to send your reports"
+      area="worker"
+      title="Sign in to your visits and daily logs"
       intro="Use the email and password from your Chase Care invitation."
     >
       <Suspense>
-        <LoginForm home="/portal" />
+        <LoginForm home="/portal" area="worker" />
       </Suspense>
     </AuthCard>
   );

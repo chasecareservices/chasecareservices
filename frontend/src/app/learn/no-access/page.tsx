@@ -4,8 +4,7 @@ import { AuthCard } from "@/components/admin/AuthCard";
 
 export default function LearnNoAccessPage() {
   return (
-    <AuthCard
-      subtitle="ChaseCare Academy"
+    <AuthCard area="learner"
       title="This account has no courses yet"
       intro="You're signed in, but this account isn't set up for online learning. Please contact the ChaseCare Academy to be enrolled."
     >

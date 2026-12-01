@@ -6,9 +6,9 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export default function FamilyLoginPage() {
   return (
-    <AuthCard subtitle="Family portal" title="Sign in to follow your loved one's care" intro="Use the email and password from your Chase Care invitation.">
+    <AuthCard area="family" title="Sign in to follow your loved one's care" intro="Use the email and password from your Chase Care invitation.">
       <Suspense>
-        <LoginForm home="/family" />
+        <LoginForm home="/family" area="family" />
       </Suspense>
     </AuthCard>
   );

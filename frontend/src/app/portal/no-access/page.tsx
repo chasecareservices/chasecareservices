@@ -4,8 +4,7 @@ import { signOutWorker } from "@/app/portal/actions";
 
 export default function PortalNoAccessPage() {
   return (
-    <AuthCard
-      subtitle="Care worker portal"
+    <AuthCard area="worker"
       title="This account can't send reports yet"
       intro="You're signed in, but this account isn't set up as a care worker, or it has been switched off. Please call the Chase Care office."
     >
