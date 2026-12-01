@@ -27,7 +27,8 @@ hold the documents.
 ## 4. Create the website's keys
 
 1. **Clients → Create client → Web application**.
-2. **Authorised redirect URIs**: add
+2. **Authorised redirect URIs**: add both (the site works with and without `www`):
+   `https://chasecareservices.org/api/google/callback`
    `https://www.chasecareservices.org/api/google/callback`
 3. **Create**, then copy the **Client ID** and **Client secret**.
 
