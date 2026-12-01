@@ -12,14 +12,14 @@ const ITEMS = [
   },
   {
     href: "/portal/report/new",
-    label: "New report",
+    label: "Daily log",
     icon: <path d="M12 5v14M5 12h14" />,
     match: (p: string) => p.startsWith("/portal/report/new"),
     primary: true,
   },
   {
     href: "/portal/reports",
-    label: "My reports",
+    label: "My logs",
     icon: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
     match: (p: string) => p.startsWith("/portal/reports") || (p.startsWith("/portal/report/") && !p.startsWith("/portal/report/new")),
   },

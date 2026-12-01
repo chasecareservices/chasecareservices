@@ -58,7 +58,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     wellbeingNew = Number(data?.[0]?.new_requests ?? 0);
   }
 
-  const contentLinks = RESOURCES.filter((r) => r.section !== "wellbeing" && staff.can(`${r.section}.view`)).map((r) => ({
+  const contentLinks = RESOURCES.filter((r) => r.section !== "wellbeing" && r.section !== "workforce" && staff.can(`${r.section}.view`)).map((r) => ({
     label: r.title,
     href: `/admin/content/${r.key}`,
   }));
@@ -81,6 +81,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...(staff.can("clients.view") ? [{ label: "Clients", href: "/admin/clients" }] : []),
         ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Care workers", href: "/admin/care-workers" }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Recruitment", href: "/admin/recruitment", badge: newApplications }] : []),
+        ...(staff.can("workforce.view") ? [{ label: "Job vacancies", href: "/admin/content/jobs" }] : []),
         ...(staff.can("workforce.view") || staff.can("care_ops.view") ? [{ label: "Worker documents", href: "/admin/worker-documents", badge: docsAttention }] : []),
       ],
     },

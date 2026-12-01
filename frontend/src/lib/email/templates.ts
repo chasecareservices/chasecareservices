@@ -29,7 +29,7 @@ export const TEMPLATES: TemplateDef[] = [
       subject: "Follow {client_name}'s care with Chase Care",
       heading: "Welcome to Chase Care, {first_name}",
       message:
-        "The Chase Care office has invited you to the family portal, where you can see {client_name}'s booked visits, read visit reports and the care plan, and message the office.",
+        "The Chase Care office has invited you to the family portal, where you can see {client_name}'s booked visits, read the caregiver's daily logs and the care plan, and message the office.",
     },
   },
   {

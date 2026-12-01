@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mood, formatVisitDate } from "@/components/portal/ReportBits";
-import { ACTIVITIES, MEALS, MEDICATION, labelOf, visitTimes } from "@/lib/care";
+import { ACTIVITIES, MEALS, MEDICATION_LABELS, labelOf, visitTimes } from "@/lib/care";
 import { requireFamily } from "@/lib/family/session";
 
-export const metadata = { title: "Visit report" };
+export const metadata = { title: "Daily log" };
 
 export default async function FamilyReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ client?: string }> }) {
   const [{ id }, { client }, family] = await Promise.all([params, searchParams, requireFamily()]);
@@ -18,7 +18,7 @@ export default async function FamilyReportPage({ params, searchParams }: { param
     ["Mood", <Mood key="m" mood={r.mood} />],
     ["What they did", r.activities.length ? r.activities.map((a) => labelOf(ACTIVITIES, a)).join(", ") : "—"],
     ["Meals", labelOf(MEALS, r.meals)],
-    ["Medication", labelOf(MEDICATION, r.medication)],
+    ["Medication", labelOf(MEDICATION_LABELS, r.medication)],
     ...(r.tasks_done.length ? [["Care plan tasks done", r.tasks_done.join(", ")] as [string, React.ReactNode]] : []),
     ["How the visit went", r.summary],
   ];
@@ -28,7 +28,7 @@ export default async function FamilyReportPage({ params, searchParams }: { param
         ← Back
       </Link>
       <p className="mt-2 text-sm font-semibold uppercase tracking-wide text-accent-700">{r.reference}</p>
-      <h1 className="text-3xl font-bold text-brand-900">Visit report</h1>
+      <h1 className="text-3xl font-bold text-brand-900">Daily log</h1>
       <dl className="mt-5 divide-y divide-brand-100 rounded-2xl bg-white ring-1 ring-brand-100">
         {rows.map(([k, v]) => (
           <div key={k} className="px-4 py-3">

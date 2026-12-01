@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { addFromEnquiry } from "../../recruitment/actions";
 import { addEnquiryNote, createClientFromEnquiry, updateEnquiryStatus } from "../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
-import { mapsEmbed, mapsLink } from "@/lib/care";
+import { GUARDIAN_RELATIONSHIPS, mapsEmbed, mapsLink, relationshipFromRequest } from "@/lib/care";
 import { Card, Notice, PageHeader, StatusBadge, STATUS_LABELS, adminButton, adminButtonSecondary, adminInput, formatDateTime } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
 import { CONTACT_TOPICS } from "@/lib/enquiry-topics";
@@ -255,7 +255,7 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                 <input type="hidden" name="home_lng" value={pinLng ?? ""} />
                 <div className="space-y-3">
                   <label className="block text-sm font-medium text-brand-900">
-                    Full name of the person who needs care
+                    Patient&apos;s full name (the person who needs care)
                     <input name="full_name" required maxLength={120} defaultValue={recipientName} className={adminInput} />
                   </label>
                   <label className="block text-sm font-medium text-brand-900">
@@ -277,6 +277,23 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                   <label className="block text-sm font-medium text-brand-900">
                     Care notes for the care worker
                     <textarea name="care_summary" rows={4} maxLength={2000} defaultValue={summary.slice(0, 2000)} className={adminInput} />
+                  </label>
+                  <label className="block text-sm font-medium text-brand-900">
+                    Guardian&apos;s full name
+                    <input name="guardian_name" maxLength={120} defaultValue={p("who_needs_care") && p("who_needs_care") !== "Myself" ? e.full_name : ""} className={adminInput} />
+                  </label>
+                  <label className="block text-sm font-medium text-brand-900">
+                    The patient is the guardian&apos;s
+                    <select name="guardian_relationship" defaultValue={relationshipFromRequest(p("who_needs_care")) ?? ""} className={adminInput}>
+                      <option value="">Choose…</option>
+                      {GUARDIAN_RELATIONSHIPS.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-medium text-brand-900">
+                    Guardian&apos;s phone
+                    <input name="guardian_phone" maxLength={40} defaultValue={p("who_needs_care") && p("who_needs_care") !== "Myself" ? (e.phone ?? "") : ""} className={adminInput} />
                   </label>
                   <label className="block text-sm font-medium text-brand-900">
                     Emergency contact

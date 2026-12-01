@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_REPORT, distanceMetres, formatDistance, parseLatLng, stepWithFirstError, validateReport, visitTimes, visitVerdict, type ReportInput } from "./care";
+import { EMPTY_REPORT, arrivalText, distanceMetres, formatDistance, parseLatLng, stepWithFirstError, validateReport, visitTimes, visitVerdict, type ReportInput } from "./care";
 
 const good: ReportInput = {
   ...EMPTY_REPORT,
@@ -10,7 +10,7 @@ const good: ReportInput = {
   mood: "good",
   activities: ["meals", "meals", "not-a-real-one"],
   meals: "ate_well",
-  medication: "as_prescribed",
+  medication: "taken",
   summary: "  Helped with lunch and a short walk.  ",
 };
 
@@ -92,5 +92,18 @@ describe("visit locations", () => {
     expect(validateReport({ ...good, location: fresh }, "2026-11-25", { needLocation: true, now }).errors.location).toBeUndefined();
     const stale = { ...fresh, captured_at: "2026-11-20T11:58:00Z" };
     expect(validateReport({ ...good, location: stale }, "2026-11-25", { needLocation: true, now }).errors.location).toMatch(/didn't work/);
+  });
+});
+
+describe("arrivalText", () => {
+  it("gives the time and distance from the home", () => {
+    expect(arrivalText("2026-12-01T08:03:00Z", "captured", 40)).toBe("Arrived at 08:03 · 40 m from the home");
+    expect(arrivalText("2026-12-01T08:03:00Z", "captured", 2400)).toBe("Arrived at 08:03 · 2.4 km from the home");
+  });
+  it("says when the home has no pin", () => {
+    expect(arrivalText("2026-12-01T08:03:00Z", "captured", null)).toBe("Arrived at 08:03 · location recorded");
+  });
+  it("explains a missing location", () => {
+    expect(arrivalText("2026-12-01T08:03:00Z", "denied", null)).toBe("Arrived at 08:03 · no location (location was blocked on the phone)");
   });
 });

@@ -75,6 +75,10 @@ export function readFields(resource: Resource, form: FormData): { values: Record
         values[f.name] = toIso(raw);
         if (raw && values[f.name] === null) return { values, error: `${f.label} isn't a valid date and time.` };
         break;
+      case "date":
+        if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { values, error: `${f.label} isn't a valid date.` };
+        values[f.name] = raw || null;
+        break;
       case "url":
         if (raw && !/^https?:\/\//i.test(raw)) return { values, error: `${f.label} must start with https://` };
         values[f.name] = raw || null;

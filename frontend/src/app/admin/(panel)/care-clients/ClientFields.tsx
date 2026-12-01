@@ -1,4 +1,5 @@
 import { adminInput } from "@/components/admin/ui";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/care";
 
 type Client = {
   full_name?: string;
@@ -12,14 +13,18 @@ type Client = {
   home_lng?: number | null;
   address?: string | null;
   digital_address?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+  guardian_relationship?: string | null;
 };
 
 /** The client form fields, shared by "Add a client" and the client page. */
 export function ClientFields({ client = {}, showActive = false }: { client?: Client; showActive?: boolean }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      <p className="text-sm font-bold uppercase tracking-wide text-brand-700 md:col-span-2">Patient</p>
       <label className="text-sm font-medium text-brand-900">
-        Full name <span className="text-red-700">*</span>
+        Patient&apos;s full name <span className="text-red-700">*</span>
         <input name="full_name" required maxLength={120} defaultValue={client.full_name ?? ""} className={adminInput} />
       </label>
       <label className="text-sm font-medium text-brand-900">
@@ -50,6 +55,26 @@ export function ClientFields({ client = {}, showActive = false }: { client?: Cli
         />
         <span className="mt-1 block text-xs font-normal text-muted">Care workers assigned to this client can read these notes in their portal.</span>
       </label>
+      <p className="mt-2 text-sm font-bold uppercase tracking-wide text-brand-700 md:col-span-2">Guardian</p>
+      <label className="text-sm font-medium text-brand-900">
+        Guardian&apos;s full name
+        <input name="guardian_name" maxLength={120} defaultValue={client.guardian_name ?? ""} placeholder="e.g. Margaret Yeboah" className={adminInput} />
+        <span className="mt-1 block text-xs font-normal text-muted">The family member responsible for the patient. Leave empty if they arrange their own care.</span>
+      </label>
+      <label className="text-sm font-medium text-brand-900">
+        The patient is the guardian&apos;s
+        <select name="guardian_relationship" defaultValue={client.guardian_relationship ?? ""} className={adminInput}>
+          <option value="">Choose…</option>
+          {GUARDIAN_RELATIONSHIPS.map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+      </label>
+      <label className="text-sm font-medium text-brand-900">
+        Guardian&apos;s phone
+        <input name="guardian_phone" type="tel" maxLength={40} defaultValue={client.guardian_phone ?? ""} className={adminInput} />
+      </label>
+      <span className="hidden md:block" />
       <label className="text-sm font-medium text-brand-900">
         Emergency contact
         <input name="emergency_contact_name" maxLength={120} defaultValue={client.emergency_contact_name ?? ""} placeholder="e.g. Yaw Boateng (son)" className={adminInput} />

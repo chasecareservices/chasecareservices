@@ -8,6 +8,20 @@ export const LEARNER_TYPES = [
   { value: "organisation", label: "An organisation", hint: "Registering a group of staff or members" },
 ] as const;
 
+/** Professions a course can be limited to (Care Beyond Care: health workers and teachers). */
+export const PROFESSIONS = [
+  { value: "health_worker", label: "A professional health worker", hint: "e.g. nurse, midwife, doctor, physiotherapist, health assistant" },
+  { value: "teacher", label: "A teacher by profession", hint: "e.g. classroom, special-needs or early-years teacher" },
+] as const;
+
+export const professionLabel = (v: string | null | undefined) => PROFESSIONS.find((p) => p.value === v)?.label ?? null;
+
+/** "Only for professional health workers and teachers", or null when the course is open to all. */
+export function eligibilityText(professions: readonly string[] | null | undefined): string | null {
+  const names = (professions ?? []).map((p) => (p === "health_worker" ? "professional health workers" : p === "teacher" ? "teachers" : null)).filter(Boolean);
+  return names.length ? `Only for ${names.join(" and ")}` : null;
+}
+
 export const ATTEND_MODES = [
   { value: "in_person", label: "In person" },
   { value: "online", label: "Online" },

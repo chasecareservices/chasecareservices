@@ -14,6 +14,8 @@ import {
 } from "@/components/forms/fields";
 import {
   LEARNER_TYPES,
+  PROFESSIONS,
+  eligibilityText,
   attendOptions,
   courseRegistrationError,
   type LearnerType,
@@ -32,7 +34,7 @@ export type CourseDate = {
 };
 
 type Props = {
-  course: { id: string; slug: string; title: string; delivery_mode: string };
+  course: { id: string; slug: string; title: string; delivery_mode: string; eligible_professions?: string[] };
   initialType?: LearnerType;
   dates?: CourseDate[];
   initialDate?: string;
@@ -70,6 +72,10 @@ export function CourseRegistrationForm({ course, initialType = "individual", dat
       kind === "organisation"
         ? Number(formValue(form, "group_size") || "1")
         : 1;
+    const limited = course.eligible_professions?.length ? course.eligible_professions : null;
+    const profession = formValue(form, "profession");
+    if (limited && !limited.includes(profession))
+      return setError(`${eligibilityText(limited)}. Please tell us which you are.`);
     if (!Number.isInteger(people) || people < 1 || people > 200)
       return setError("Enter how many people you're registering (1 to 200).");
     setPending(true);
@@ -99,6 +105,7 @@ export function CourseRegistrationForm({ course, initialType = "individual", dat
           needs: formValue(form, "needs") || undefined,
           website: formValue(form, "website") || undefined,
           session: date || undefined,
+          profession: profession || undefined,
         },
       );
       if (err) setError(courseRegistrationError(err.code, err.message));
@@ -207,6 +214,32 @@ export function CourseRegistrationForm({ course, initialType = "individual", dat
           </div>
         </fieldset>
       )}
+
+      {course.eligible_professions?.length ? (
+        <fieldset>
+          <legend className="text-sm font-semibold text-brand-900">
+            {eligibilityText(course.eligible_professions)}. I am{" "}
+            <span className="text-accent-700" aria-hidden="true">
+              *
+            </span>
+          </legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {PROFESSIONS.filter((p) => course.eligible_professions?.includes(p.value)).map((p) => (
+              <label
+                key={p.value}
+                className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-brand-100 bg-white px-4 py-3 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400"
+              >
+                <input type="radio" name="profession" value={p.value} required className="mt-1 h-5 w-5 accent-brand-800" />
+                <span>
+                  <span className="block font-medium text-brand-900">{p.label}</span>
+                  <span className="block text-sm text-muted">{p.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-muted">We may ask for proof of your profession, such as your registration or staff ID, before your place is confirmed.</p>
+        </fieldset>
+      ) : null}
 
       <fieldset>
         <legend className="text-sm font-semibold text-brand-900">

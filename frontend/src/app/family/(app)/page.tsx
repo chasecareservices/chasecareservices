@@ -95,11 +95,11 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
 
       <section aria-labelledby="reports-h">
         <h2 id="reports-h" className="text-xl font-bold text-brand-900">
-          Latest visit reports
+          Latest daily logs
         </h2>
-        <p className="mt-1 text-sm text-muted">Reports appear here once the office has read them.</p>
+        <p className="mt-1 text-sm text-muted">Daily logs appear here once the office has read them.</p>
         {!reports?.length ? (
-          <p className="mt-3 rounded-2xl bg-white p-5 text-muted ring-1 ring-brand-100">No reports to show yet.</p>
+          <p className="mt-3 rounded-2xl bg-white p-5 text-muted ring-1 ring-brand-100">No daily logs to show yet.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {reports.map((r) => (

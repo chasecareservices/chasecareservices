@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Notice, PageHeader, adminButtonSecondary, adminInput, formatDateTime } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
-import { REGISTRATION_STATUSES, attendModeLabel, isRegistrationStatus, learnerTypeLabel, statusLabel } from "@/lib/course-registrations";
+import { REGISTRATION_STATUSES, attendModeLabel, isRegistrationStatus, learnerTypeLabel, professionLabel, statusLabel } from "@/lib/course-registrations";
 import { sessionDates } from "@/lib/course-sessions";
 import { phoneDigits, whatsappLink } from "@/lib/format";
 import { enrolRegistration, updateRegistration } from "./actions";
@@ -36,7 +36,7 @@ export default async function CourseRegistrationsPage({ searchParams }: Props) {
 
   let query = staff.supabase
     .from("course_registrations")
-    .select("id, course_id, full_name, email, phone, whatsapp, attend_mode, learner_type, organisation, group_size, location, needs, status, staff_note, created_at, session:course_sessions(starts_on, ends_on, time_text)")
+    .select("id, course_id, full_name, email, phone, whatsapp, attend_mode, learner_type, profession, organisation, group_size, location, needs, status, staff_note, created_at, session:course_sessions(starts_on, ends_on, time_text)")
     .order("created_at", { ascending: false })
     .limit(300);
   if (course) query = query.eq("course_id", course);
@@ -124,6 +124,7 @@ export default async function CourseRegistrationsPage({ searchParams }: Props) {
                         <p className="text-lg font-semibold text-brand-900">{r.full_name}</p>
                         <p className="text-sm text-muted">
                           {learnerTypeLabel(r.learner_type)}
+                          {r.profession && ` · ${professionLabel(r.profession)}`}
                           {r.learner_type === "organisation" && ` · ${r.organisation ?? "Organisation"} · ${r.group_size} people`}
                           {` · ${attendModeLabel(r.attend_mode)}`}
                           {r.location && ` · ${r.location}`}

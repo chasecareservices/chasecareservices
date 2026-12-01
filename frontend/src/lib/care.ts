@@ -20,7 +20,7 @@ export const ACTIVITIES: Option[] = [
   { value: "meals", label: "Meals & drinks" },
   { value: "medication", label: "Medication prompt" },
   { value: "mobility", label: "Walking & exercises" },
-  { value: "companionship", label: "Company & conversation" },
+  { value: "companionship", label: "Companionship and conversations" },
   { value: "outing", label: "Outing or appointment" },
   { value: "household", label: "Household tasks" },
   { value: "learning", label: "Homework & learning" },
@@ -37,6 +37,13 @@ export const MEALS: Option[] = [
 ];
 
 export const MEDICATION: Option[] = [
+  { value: "none", label: "No medication" },
+  { value: "taken", label: "Taken as medication" },
+];
+
+/** Every medication answer ever used, so older daily logs still read properly. */
+export const MEDICATION_LABELS: Option[] = [
+  ...MEDICATION,
   { value: "as_prescribed", label: "Taken as prescribed" },
   { value: "partly", label: "Some taken, some not" },
   { value: "refused", label: "Refused" },
@@ -53,6 +60,17 @@ export const CONCERNS: Option<"none" | "monitor" | "urgent">[] = [
 
 export const labelOf = (options: Option[], value: string | null | undefined) =>
   options.find((o) => o.value === value)?.label ?? (value ? value.replace(/_/g, " ") : "—");
+
+/* ---------- Patient and guardian ---------- */
+
+/** How the patient is related to their guardian ("The patient is the guardian's …"). */
+export const GUARDIAN_RELATIONSHIPS = ["Spouse", "Child", "Parent", "Grandparent", "Grandchild", "Sibling", "Relative", "Friend", "Other"];
+
+/** From the care request's "The person who needs care is" answer. "Myself" means no guardian. */
+export function relationshipFromRequest(whoNeedsCare: string | null | undefined): string | null {
+  const map: Record<string, string> = { Parent: "Parent", Child: "Child", Spouse: "Spouse", Relative: "Relative", Other: "Other" };
+  return (whoNeedsCare && map[whoNeedsCare]) || null;
+}
 
 /* ---------- Visit location ---------- */
 
@@ -74,6 +92,22 @@ export const LOCATION_PROBLEMS: Record<Exclude<LocationStatus, "captured">, stri
   unavailable: "The phone couldn't find its location",
   not_supported: "This phone or browser can't share location",
 };
+
+/** Arrivals further than this from the client's home pin are flagged to the office. */
+export const ARRIVAL_FAR_M = 500;
+
+const clock = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(iso));
+
+/** "Arrived at 08:03 · 40 m from the home", or why there's no location. */
+export function arrivalText(arrivedAt: string, status: string | null, distanceM: number | null) {
+  const at = `Arrived at ${clock(arrivedAt)}`;
+  if (status && status !== "captured") {
+    const why = LOCATION_PROBLEMS[status as Exclude<LocationStatus, "captured">];
+    return `${at} · no location (${why ? why.toLowerCase() : "not shared"})`;
+  }
+  if (distanceM === null) return `${at} · location recorded`;
+  return `${at} · ${distanceM < 1000 ? `${distanceM} m` : `${(distanceM / 1000).toFixed(1)} km`} from the home`;
+}
 
 /** Straight-line distance in metres between two points (haversine). */
 export function distanceMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -169,7 +203,7 @@ export type ReportErrors = Partial<Record<keyof ReportInput, string>>;
 
 /** The steps of the report form, and which answers belong to each. */
 export const REPORT_STEPS: { title: string; fields: (keyof ReportInput)[] }[] = [
-  { title: "The visit", fields: ["client_id", "location", "visit_date", "start_time", "end_time"] },
+  { title: "Daily log", fields: ["client_id", "location", "visit_date", "start_time", "end_time"] },
   { title: "How they were", fields: ["mood", "tasks_done", "activities", "meals", "medication"] },
   { title: "Notes & concerns", fields: ["summary", "concern_level", "concerns"] },
 ];

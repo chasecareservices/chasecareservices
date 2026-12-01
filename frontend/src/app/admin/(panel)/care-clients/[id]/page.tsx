@@ -271,7 +271,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
                             <option value="" disabled>
                               Choose…
                             </option>
-                            {["Daughter", "Son", "Wife", "Husband", "Mother", "Father", "Sister", "Brother", "Grandchild", "Guardian", "Friend", "Other"].map((r) => (
+                            {["Daughter", "Son", "Spouse", "Mother", "Father", "Sister", "Brother", "Grandchild", "Guardian", "Friend", "Other"].map((r) => (
                               <option key={r}>{r}</option>
                             ))}
                           </select>

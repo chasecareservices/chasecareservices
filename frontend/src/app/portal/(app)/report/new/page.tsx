@@ -4,7 +4,7 @@ import { EMPTY_REPORT, todayInGhana } from "@/lib/care";
 import { getSiteSettings } from "@/lib/content";
 import { requireWorker } from "@/lib/portal/session";
 
-export const metadata = { title: "New report" };
+export const metadata = { title: "New daily log" };
 
 export default async function NewReportPage({ searchParams }: { searchParams: Promise<{ client?: string; shift?: string }> }) {
   const { client, shift: shiftId } = await searchParams;

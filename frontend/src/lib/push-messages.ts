@@ -16,7 +16,7 @@ export function visitCancelledMessage(date: string, start: string): PushMessage 
 }
 
 export function reportReviewedMessage(reportId: string, date: string): PushMessage {
-  return { title: "Visit report reviewed", body: `The office has read your report for ${day(date)}.`, url: `/portal/report/${reportId}`, tag: `report-${reportId}` };
+  return { title: "Daily log reviewed", body: `The office has read your daily log for ${day(date)}.`, url: `/portal/report/${reportId}`, tag: `report-${reportId}` };
 }
 
 export function familyUpdateMessage(reportId: string, date: string): PushMessage {

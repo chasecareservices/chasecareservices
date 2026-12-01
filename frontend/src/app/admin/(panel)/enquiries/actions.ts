@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
 import type { Database } from "@/lib/database.types";
+import { GUARDIAN_RELATIONSHIPS } from "@/lib/care";
 import { cleanDigitalAddress } from "@/lib/ghana-address";
 
 type Status = Database["public"]["Enums"]["enquiry_status"];
@@ -56,6 +57,9 @@ export async function createClientFromEnquiry(formData: FormData): Promise<{ err
       care_summary: s("care_summary", 2000),
       emergency_contact_name: s("emergency_contact_name", 120),
       emergency_contact_phone: s("emergency_contact_phone", 40),
+      guardian_name: s("guardian_name", 120),
+      guardian_phone: s("guardian_phone", 40),
+      guardian_relationship: GUARDIAN_RELATIONSHIPS.includes(String(formData.get("guardian_relationship"))) ? String(formData.get("guardian_relationship")) : null,
       home_lat: hasHome ? lat : null,
       home_lng: hasHome ? lng : null,
       source_enquiry_id: enquiryId,

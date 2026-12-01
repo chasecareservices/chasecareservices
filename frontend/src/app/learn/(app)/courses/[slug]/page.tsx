@@ -16,13 +16,15 @@ export default async function LearnCourse({ params, searchParams }: Props) {
   if (!course) notFound();
   const { data: enrolment } = await sb.from("course_enrolments").select("id, status, theory_passed_at, practical_passed_at, practical_note").eq("course_id", course.id).eq("user_id", learner.user.id).maybeSingle();
   if (!enrolment || enrolment.status === "withdrawn") notFound();
-  const [{ data: lessons }, { data: progress }, { data: quiz }, { data: cert }, { data: attempts }] = await Promise.all([
+  const [{ data: lessons }, { data: progress }, { data: quiz }, { data: cert }, { data: attempts }, { data: links }] = await Promise.all([
     sb.from("course_lessons").select("id, section, title, minutes").eq("course_id", course.id).order("sort_order").order("created_at"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", learner.user.id),
     sb.rpc("course_quiz", { course: course.id }),
     sb.from("certificates").select("number, revoked_at").eq("enrolment_id", enrolment.id).maybeSingle(),
     sb.from("quiz_attempts").select("score, total, passed, created_at").eq("enrolment_id", enrolment.id).order("created_at", { ascending: false }).limit(1),
+    sb.rpc("my_course_links", { course: course.id }),
   ]);
+  const courseLinks = links?.[0];
   const list = lessons ?? [];
   const done = new Set((progress ?? []).map((p) => p.lesson_id));
   const doneCount = list.filter((l) => done.has(l.id)).length;
@@ -101,6 +103,37 @@ export default async function LearnCourse({ params, searchParams }: Props) {
           </p>
         )}
       </div>
+
+      {(courseLinks?.whatsapp_group_url || courseLinks?.materials_url) && (
+        <section aria-labelledby="links-h" className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
+          <h2 id="links-h" className="text-lg font-bold text-brand-900">
+            Course group and materials
+          </h2>
+          <p className="mt-1 text-sm text-muted">Join the course WhatsApp group for updates and questions. The slides, handouts and recordings are in the materials folder.</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {courseLinks.whatsapp_group_url && (
+              <a
+                href={courseLinks.whatsapp_group_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center rounded-full bg-[#1f7a4d] px-5 font-semibold text-white hover:bg-[#186540]"
+              >
+                Join the WhatsApp group
+              </a>
+            )}
+            {courseLinks.materials_url && (
+              <a
+                href={courseLinks.materials_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center rounded-full px-5 font-semibold text-brand-800 ring-1 ring-brand-300 hover:bg-brand-50"
+              >
+                Open course materials
+              </a>
+            )}
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="lessons-h" className="mt-8">
         <h2 id="lessons-h" className="text-2xl font-bold text-brand-900">Lessons</h2>
