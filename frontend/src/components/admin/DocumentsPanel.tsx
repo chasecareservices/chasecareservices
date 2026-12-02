@@ -32,7 +32,7 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
       <Card title={reportId ? "Files sent with this report" : "Documents"}>
         {!reportId && (
           <p className="mb-3 text-sm text-muted">
-            Kept in the company Google Drive{connected ? ` (${status?.[0]?.account_email})` : ""}, in {owner.kind === "client" ? "Clients" : "Care workers"} / {owner.name}. Only office staff can open them. Open a document to preview it, edit it or upload a corrected version.
+            Kept in the company Google Drive{connected ? ` (${status?.[0]?.account_email})` : ""}, in {owner.kind === "client" ? "Clients" : "Care workers"} / {owner.name}. {owner.kind === "client" ? "Only office staff can open them, except \u201cCare plan\u201d documents, which the family and assigned caregivers can read." : "Only office staff can open them."} Open a document to preview it, edit it or upload a corrected version.
           </p>
         )}
         {!docs?.length ? (
@@ -47,6 +47,9 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
                     <Link href={`/admin/documents/${d.id}`} className="font-semibold text-brand-800 underline">
                       {d.name}
                     </Link>
+                    {owner.kind === "client" && d.category === "care_plan" && (
+                      <span className="ml-2 inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Shared with family &amp; caregivers</span>
+                    )}
                     <span className="block text-xs text-muted">
                       {categoryLabel(d.category)} · {formatBytes(Number(d.size_bytes))} · added {formatDateTime(d.created_at)}
                       {by?.full_name ? ` by ${by.full_name}` : ""}
@@ -79,6 +82,11 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
           canEdit &&
           (connected ? (
             <div className="mt-4 rounded-xl bg-brand-50 p-4">
+              {owner.kind === "client" && (
+                <p className="mb-3 text-sm text-brand-900">
+                  Choose <strong>Care plan</strong> for documents the family and the assigned caregivers should read in their apps (view only). Every other category stays office-only.
+                </p>
+              )}
               <DocumentUploader ownerKind={owner.kind} ownerId={owner.id} categories={CATEGORIES[owner.kind]} />
             </div>
           ) : (

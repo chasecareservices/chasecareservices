@@ -82,6 +82,13 @@ export default async function DocumentPage({ params, searchParams }: { params: P
         }
       />
       {saved && MESSAGES[saved] && <Notice>{MESSAGES[saved]}</Notice>}
+      {ownerKind === "client" && (
+        <p className={`rounded-xl px-4 py-3 text-sm font-semibold ${d.category === "care_plan" ? "bg-green-50 text-green-900 ring-1 ring-green-200" : "bg-gray-50 text-gray-700 ring-1 ring-gray-200"}`}>
+          {d.category === "care_plan"
+            ? "✓ Shared: the family and the assigned caregivers can read this in their apps (view only)."
+            : "Office only. To share it with the family and caregivers, change the category to “Care plan” below."}
+        </p>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card title="Preview">
@@ -128,6 +135,9 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                   </label>
                   <label className="block text-sm font-medium text-brand-900">
                     Category
+                    {ownerKind === "client" && (
+                      <span className="block text-xs font-normal text-muted">&ldquo;Care plan&rdquo; is shared (view only) with the family and the assigned caregivers. Other categories are office-only.</span>
+                    )}
                     <select name="category" defaultValue={d.category} className={adminInput}>
                       {CATEGORIES[ownerKind].map((c) => (
                         <option key={c.value} value={c.value}>
