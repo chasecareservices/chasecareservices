@@ -2,25 +2,39 @@ import { AnnouncementList } from "@/components/announcements/AnnouncementList";
 import { InstallApp } from "@/components/portal/InstallApp";
 import { PushToggle } from "@/components/portal/PushToggle";
 import Link from "next/link";
-import { messageOffice } from "@/app/family/actions";
+import { familySaveLocation, messageOffice } from "@/app/family/actions";
+import { DocumentView } from "@/components/documents/DocumentView";
+import { LocationPicker } from "@/components/forms/LocationPicker";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { FamilyVisitStatus } from "@/components/family/FamilyBits";
 import { Mood, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
-import { todayInGhana } from "@/lib/care";
+import { mapsLink, todayInGhana } from "@/lib/care";
 import { requireFamily } from "@/lib/family/session";
 
 export const metadata = { title: "Home" };
 
-export default async function FamilyHome({ searchParams }: { searchParams: Promise<{ client?: string; sent?: string }> }) {
-  const [{ client: chosen, sent }, family] = await Promise.all([searchParams, requireFamily()]);
+type Person = {
+  relationship: string | null;
+  id: string;
+  full_name: string;
+  preferred_name: string | null;
+  area: string | null;
+  address: string | null;
+  digital_address: string | null;
+  home_lat: number | null;
+  home_lng: number | null;
+};
+
+export default async function FamilyHome({ searchParams }: { searchParams: Promise<{ client?: string; sent?: string; location?: string }> }) {
+  const [{ client: chosen, sent, location }, family] = await Promise.all([searchParams, requireFamily()]);
   const { data: news } = await family.supabase.from("portal_announcements").select("id, title, body, important, publish_at").order("publish_at", { ascending: false }).limit(5);
   const { data: links } = await family.supabase
     .from("care_family_links")
-    .select("client_id, relationship, client:care_clients(id, full_name, preferred_name, area)")
+    .select("client_id, relationship, client:care_clients(id, full_name, preferred_name, area, address, digital_address, home_lat, home_lng)")
     .eq("user_id", family.user.id);
   const people = (links ?? [])
-    .map((l) => ({ relationship: l.relationship, ...(l.client as unknown as { id: string; full_name: string; preferred_name: string | null; area: string | null } | null) }))
-    .filter((p): p is { relationship: string | null; id: string; full_name: string; preferred_name: string | null; area: string | null } => Boolean(p.id));
+    .map((l) => ({ relationship: l.relationship, ...(l.client as unknown as Omit<Person, "relationship"> | null) }))
+    .filter((p): p is Person => Boolean(p.id));
 
   if (!people.length) {
     return (
@@ -35,6 +49,11 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
   const name = person.preferred_name || person.full_name;
   const today = todayInGhana();
   const inTwoWeeks = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
+  const [{ data: planDocs }, { data: pendingLocation }] = await Promise.all([
+    family.supabase.from("care_documents").select("id, name, mime_type, drive_file_id").eq("client_id", person.id).eq("category", "care_plan").order("created_at", { ascending: false }),
+    family.supabase.from("care_location_requests").select("created_at").eq("client_id", person.id).eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const hasLocation = person.home_lat != null || Boolean(person.address) || Boolean(person.digital_address);
   const [{ data: visits }, { data: reports }, { data: plan }] = await Promise.all([
     family.supabase.rpc("family_visits", { client: person.id, from_date: today, to_date: inTwoWeeks }),
     family.supabase.rpc("family_visit_reports", { client: person.id, max_rows: 10 }),
@@ -149,6 +168,78 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
           {plan.review_date && <p className="mt-4 text-sm text-muted">Next review: {formatVisitDate(plan.review_date)}. Tell us anything you&apos;d like changed.</p>}
         </section>
       ) : null}
+
+      {planDocs && planDocs.length > 0 && (
+        <section aria-labelledby="plan-docs-h" className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
+          <h2 id="plan-docs-h" className="text-xl font-bold text-brand-900">
+            Care plan documents
+          </h2>
+          {planDocs.map((d) => (
+            <div key={d.id}>
+              <h3 className="mb-2 font-semibold text-brand-900">{d.name}</h3>
+              <DocumentView doc={d} />
+            </div>
+          ))}
+          <p className="text-sm text-muted">For reading here only. Ask the office if you need a copy.</p>
+        </section>
+      )}
+
+      <section id="location" aria-labelledby="location-h" className="scroll-mt-24 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
+        <h2 id="location-h" className="text-xl font-bold text-brand-900">
+          {name}&apos;s home location
+        </h2>
+        {location === "saved" && (
+          <p role="status" className="mt-2 rounded-xl bg-green-50 p-3 text-green-900 ring-1 ring-green-200">
+            ✓ Saved. Caregivers can now find the home and confirm their visits there.
+          </p>
+        )}
+        {location === "sent" && (
+          <p role="status" className="mt-2 rounded-xl bg-green-50 p-3 text-green-900 ring-1 ring-green-200">
+            ✓ Sent to the office. They&apos;ll check it and update the record.
+          </p>
+        )}
+        {hasLocation ? (
+          <div className="mt-2 text-base">
+            {person.address && <p>{person.address}</p>}
+            {person.digital_address && <p>Digital address: {person.digital_address}</p>}
+            {person.home_lat != null && person.home_lng != null && (
+              <a href={mapsLink(person.home_lat, person.home_lng)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">
+                See the pin in Google Maps
+              </a>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-muted">
+            We don&apos;t have the home location yet. Adding it helps caregivers find the home and confirm their visits.
+          </p>
+        )}
+        {pendingLocation && !location && (
+          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-200">You sent a change on {formatVisitDate(pendingLocation.created_at.slice(0, 10))}. The office will check it soon.</p>
+        )}
+        <details className="mt-4 rounded-xl bg-brand-50 p-4" open={!hasLocation}>
+          <summary className="min-h-10 cursor-pointer font-semibold text-brand-800">{hasLocation ? "Something wrong? Send a correction" : "Add the home location"}</summary>
+          <p className="mt-2 text-sm text-muted">
+            {hasLocation ? "The office checks changes before they reach the caregivers." : "Fill in what you know. If you are at the home now, “Use my location” drops the pin exactly."}
+          </p>
+          <ActionForm action={familySaveLocation} submitLabel={hasLocation ? "Send to the office" : "Save location"} pendingLabel="Saving…" className="mt-3">
+            <input type="hidden" name="client_id" value={person.id} />
+            <div className="space-y-4">
+              <label className="block text-sm font-semibold text-brand-900">
+                House address or directions
+                <input name="address" maxLength={300} placeholder="e.g. Blue gate opposite the Shell station, Spintex Road" className="mt-1 block w-full rounded-xl border-2 border-brand-200 bg-white px-3 py-2 text-base" />
+              </label>
+              <label className="block text-sm font-semibold text-brand-900">
+                Ghana Post digital address
+                <input name="digital_address" maxLength={14} placeholder="GA-000-0000" autoCapitalize="characters" className="mt-1 block w-full rounded-xl border-2 border-brand-200 bg-white px-3 py-2 text-base" />
+              </label>
+              <div>
+                <p className="text-sm font-semibold text-brand-900">Pin on the map</p>
+                <LocationPicker initial={person.home_lat != null && person.home_lng != null ? { lat: person.home_lat, lng: person.home_lng } : null} />
+              </div>
+            </div>
+          </ActionForm>
+        </details>
+      </section>
 
       <section id="message" aria-labelledby="message-h" className="scroll-mt-24 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
         <h2 id="message-h" className="text-xl font-bold text-brand-900">

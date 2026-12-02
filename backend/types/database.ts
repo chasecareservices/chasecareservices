@@ -459,6 +459,64 @@ export type Database = {
           },
         ];
       };
+      care_location_requests: {
+        Row: {
+          address: string | null;
+          client_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          digital_address: string | null;
+          home_lat: number | null;
+          home_lng: number | null;
+          id: string;
+          requested_by: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          client_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          digital_address?: string | null;
+          home_lat?: number | null;
+          home_lng?: number | null;
+          id?: string;
+          requested_by: string;
+          status?: string;
+        };
+        Update: {
+          address?: string | null;
+          client_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          digital_address?: string | null;
+          home_lat?: number | null;
+          home_lng?: number | null;
+          id?: string;
+          requested_by?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_location_requests_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_location_requests_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       care_plan_reads: {
         Row: {
           client_id: string;
@@ -3668,6 +3726,10 @@ export type Database = {
         }[];
       };
       current_user_has_role: { Args: { role: string }; Returns: boolean };
+      decide_location_request: {
+        Args: { approve: boolean; request: string };
+        Returns: undefined;
+      };
       drive_connection_clear: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -3723,6 +3785,16 @@ export type Database = {
       event_places_left: { Args: { event: string }; Returns: number };
       family_message_office: {
         Args: { client: string; message: string };
+        Returns: string;
+      };
+      family_submit_location: {
+        Args: {
+          client: string;
+          lat?: number;
+          lng?: number;
+          new_address?: string;
+          new_digital?: string;
+        };
         Returns: string;
       };
       family_visit_reports: {
@@ -3829,6 +3901,10 @@ export type Database = {
           subscribed: number;
           unsubscribed: number;
         }[];
+      };
+      pending_location_requests_count: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       person_data: { Args: { lookup: string }; Returns: Json };
       quiz_review: {
