@@ -204,6 +204,48 @@ export type Database = {
           },
         ];
       };
+      care_document_versions: {
+        Row: {
+          document_id: string;
+          drive_file_id: string;
+          id: string;
+          mime_type: string;
+          name: string;
+          saved_at: string;
+          saved_by: string | null;
+          size_bytes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          document_id: string;
+          drive_file_id: string;
+          id?: string;
+          mime_type: string;
+          name: string;
+          saved_at?: string;
+          saved_by?: string | null;
+          size_bytes: number;
+        };
+        Update: {
+          document_id?: string;
+          drive_file_id?: string;
+          id?: string;
+          mime_type?: string;
+          name?: string;
+          saved_at?: string;
+          saved_by?: string | null;
+          size_bytes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_document_versions_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "care_documents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       care_documents: {
         Row: {
           category: string;
@@ -215,6 +257,8 @@ export type Database = {
           name: string;
           report_id: string | null;
           size_bytes: number;
+          updated_at: string | null;
+          updated_by: string | null;
           uploaded_by: string;
           worker_id: string | null;
         };
@@ -229,6 +273,8 @@ export type Database = {
           name: string;
           report_id?: string | null;
           size_bytes: number;
+          updated_at?: string | null;
+          updated_by?: string | null;
           uploaded_by?: string;
           worker_id?: string | null;
         };
@@ -242,6 +288,8 @@ export type Database = {
           name?: string;
           report_id?: string | null;
           size_bytes?: number;
+          updated_at?: string | null;
+          updated_by?: string | null;
           uploaded_by?: string;
           worker_id?: string | null;
         };
@@ -3814,6 +3862,16 @@ export type Database = {
         };
         Returns: string;
       };
+      replace_document_file: {
+        Args: {
+          doc: string;
+          new_file: string;
+          new_mime: string;
+          new_name: string;
+          new_size: number;
+        };
+        Returns: undefined;
+      };
       report_stats: {
         Args: { from_date: string; to_date: string };
         Returns: Json;
@@ -3872,6 +3930,10 @@ export type Database = {
           score: number;
           total: number;
         }[];
+      };
+      update_document_details: {
+        Args: { doc: string; new_category: string; new_name: string };
+        Returns: undefined;
       };
       user_sessions: {
         Args: Record<PropertyKey, never>;
