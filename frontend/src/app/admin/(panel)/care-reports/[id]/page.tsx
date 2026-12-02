@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { Card, Notice, adminInput, formatDateTime } from "@/components/admin/ui";
 import { ConcernBadge, Mood, ReportStatus, formatVisitDate } from "@/components/portal/ReportBits";
 import { requirePermission } from "@/lib/admin/session";
-import { ACTIVITIES, MEALS, MEDICATION, labelOf, visitTimes } from "@/lib/care";
+import { ACTIVITIES, MEALS, MEDICATION_LABELS, labelOf, visitTimes } from "@/lib/care";
 import { phoneDigits } from "@/lib/format";
 
 export const metadata = { title: "Care report" };
@@ -150,7 +150,7 @@ export default async function CareReportPage({ params, searchParams }: { params:
               <div>
                 <dt className="text-sm text-muted">Medication</dt>
                 <dd className={r.medication === "refused" || r.medication === "missed" ? "font-semibold text-red-800" : ""}>
-                  {r.medication ? labelOf(MEDICATION, r.medication) : "Not answered"}
+                  {r.medication ? labelOf(MEDICATION_LABELS, r.medication) : "Not answered"}
                 </dd>
               </div>
             </dl>

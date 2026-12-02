@@ -130,6 +130,9 @@ export type Database = {
           emergency_contact_name: string | null;
           emergency_contact_phone: string | null;
           full_name: string;
+          guardian_name: string | null;
+          guardian_phone: string | null;
+          guardian_relationship: string | null;
           home_lat: number | null;
           home_lng: number | null;
           id: string;
@@ -152,6 +155,9 @@ export type Database = {
           emergency_contact_name?: string | null;
           emergency_contact_phone?: string | null;
           full_name: string;
+          guardian_name?: string | null;
+          guardian_phone?: string | null;
+          guardian_relationship?: string | null;
           home_lat?: number | null;
           home_lng?: number | null;
           id?: string;
@@ -173,6 +179,9 @@ export type Database = {
           emergency_contact_name?: string | null;
           emergency_contact_phone?: string | null;
           full_name?: string;
+          guardian_name?: string | null;
+          guardian_phone?: string | null;
+          guardian_relationship?: string | null;
           home_lat?: number | null;
           home_lng?: number | null;
           id?: string;
@@ -572,6 +581,12 @@ export type Database = {
       };
       care_shifts: {
         Row: {
+          arrival_accuracy_m: number | null;
+          arrival_distance_m: number | null;
+          arrival_lat: number | null;
+          arrival_lng: number | null;
+          arrival_status: string | null;
+          arrived_at: string | null;
           client_id: string;
           created_at: string;
           created_by: string | null;
@@ -586,6 +601,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          arrival_accuracy_m?: number | null;
+          arrival_distance_m?: number | null;
+          arrival_lat?: number | null;
+          arrival_lng?: number | null;
+          arrival_status?: string | null;
+          arrived_at?: string | null;
           client_id: string;
           created_at?: string;
           created_by?: string | null;
@@ -599,6 +620,12 @@ export type Database = {
           worker_id: string;
         };
         Update: {
+          arrival_accuracy_m?: number | null;
+          arrival_distance_m?: number | null;
+          arrival_lat?: number | null;
+          arrival_lng?: number | null;
+          arrival_status?: string | null;
+          arrived_at?: string | null;
           client_id?: string;
           created_at?: string;
           created_by?: string | null;
@@ -923,6 +950,36 @@ export type Database = {
           },
         ];
       };
+      course_links: {
+        Row: {
+          course_id: string;
+          materials_url: string | null;
+          updated_at: string;
+          whatsapp_group_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          materials_url?: string | null;
+          updated_at?: string;
+          whatsapp_group_url?: string | null;
+        };
+        Update: {
+          course_id?: string;
+          materials_url?: string | null;
+          updated_at?: string;
+          whatsapp_group_url?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "course_links_course_id_fkey";
+            columns: ["course_id"];
+            isOneToOne: true;
+            referencedRelation: "courses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       course_quiz_questions: {
         Row: {
           correct_option: number;
@@ -996,6 +1053,7 @@ export type Database = {
           notified_at: string | null;
           organisation: string | null;
           phone: string | null;
+          profession: string | null;
           session_id: string | null;
           source: string;
           staff_note: string | null;
@@ -1021,6 +1079,7 @@ export type Database = {
           notified_at?: string | null;
           organisation?: string | null;
           phone?: string | null;
+          profession?: string | null;
           session_id?: string | null;
           source?: string;
           staff_note?: string | null;
@@ -1045,6 +1104,7 @@ export type Database = {
           notified_at?: string | null;
           organisation?: string | null;
           phone?: string | null;
+          profession?: string | null;
           session_id?: string | null;
           source?: string;
           staff_note?: string | null;
@@ -1180,6 +1240,7 @@ export type Database = {
           delivery_mode: Database["public"]["Enums"]["delivery_mode"];
           description: NonNullable<Json>;
           duration_text: string | null;
+          eligible_professions: string[];
           entry_requirements: string | null;
           fee_amount: number | null;
           fee_currency: string;
@@ -1220,6 +1281,7 @@ export type Database = {
           delivery_mode?: Database["public"]["Enums"]["delivery_mode"];
           description?: NonNullable<Json>;
           duration_text?: string | null;
+          eligible_professions?: string[];
           entry_requirements?: string | null;
           fee_amount?: number | null;
           fee_currency?: string;
@@ -1259,6 +1321,7 @@ export type Database = {
           delivery_mode?: Database["public"]["Enums"]["delivery_mode"];
           description?: NonNullable<Json>;
           duration_text?: string | null;
+          eligible_professions?: string[];
           entry_requirements?: string | null;
           fee_amount?: number | null;
           fee_currency?: string;
@@ -1547,6 +1610,58 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      job_openings: {
+        Row: {
+          closing_date: string | null;
+          created_at: string;
+          description: string | null;
+          id: string;
+          job_type: string | null;
+          location: string | null;
+          pay: string | null;
+          requirements: string[];
+          role: string | null;
+          sort_order: number;
+          status: Database["public"]["Enums"]["content_status"];
+          summary: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closing_date?: string | null;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          job_type?: string | null;
+          location?: string | null;
+          pay?: string | null;
+          requirements?: string[];
+          role?: string | null;
+          sort_order?: number;
+          status?: Database["public"]["Enums"]["content_status"];
+          summary?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          closing_date?: string | null;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          job_type?: string | null;
+          location?: string | null;
+          pay?: string | null;
+          requirements?: string[];
+          role?: string | null;
+          sort_order?: number;
+          status?: Database["public"]["Enums"]["content_status"];
+          summary?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       lesson_progress: {
         Row: {
@@ -3321,6 +3436,12 @@ export type Database = {
     Views: {
       care_shift_status: {
         Row: {
+          arrival_accuracy_m: number | null;
+          arrival_distance_m: number | null;
+          arrival_lat: number | null;
+          arrival_lng: number | null;
+          arrival_status: string | null;
+          arrived_at: string | null;
           client_id: string;
           created_at: string;
           created_by: string | null;
@@ -3383,6 +3504,19 @@ export type Database = {
           completed_on: string;
           course_title: string;
           worker_id: string;
+        }[];
+      };
+      check_in_visit: {
+        Args: {
+          accuracy?: number;
+          lat?: number;
+          lng?: number;
+          loc_status: string;
+          shift: string;
+        };
+        Returns: {
+          arrived_at: string;
+          distance_m: number;
         }[];
       };
       community_counts: {
@@ -3593,6 +3727,13 @@ export type Database = {
         }[];
       };
       missed_visit_count: { Args: Record<PropertyKey, never>; Returns: number };
+      my_course_links: {
+        Args: { course: string };
+        Returns: {
+          materials_url: string;
+          whatsapp_group_url: string;
+        }[];
+      };
       my_permissions: { Args: Record<PropertyKey, never>; Returns: string[] };
       my_policies_to_read: {
         Args: Record<PropertyKey, never>;
@@ -3652,6 +3793,7 @@ export type Database = {
           needs?: string;
           organisation?: string;
           phone?: string;
+          profession?: string;
           session?: string;
           website?: string;
           whatsapp?: boolean;

@@ -3,6 +3,7 @@
  * screens are generated from these definitions (see app/admin/(panel)/content).
  */
 
+import { ROLES } from "@/lib/recruitment";
 import { RESOURCE_KINDS, SUPPORT_KINDS } from "@/lib/wellbeing";
 
 export type Option = { value: string; label: string };
@@ -20,6 +21,7 @@ export type FieldType =
   | "image" // one photo (path in the public-media bucket)
   | "image-array" // one photo stored as the first item of a text[] column
   | "datetime"
+  | "date" // YYYY-MM-DD
   | "url";
 
 export type Field = {
@@ -57,7 +59,8 @@ export type Resource = {
     | "navigation_items"
     | "announcements"
     | "wellbeing_services"
-    | "wellbeing_resources";
+    | "wellbeing_resources"
+    | "job_openings";
   /** Permission section, e.g. "content" → content.view / content.edit … */
   section:
     | "content"
@@ -65,7 +68,8 @@ export type Resource = {
     | "academy"
     | "shop"
     | "communications"
-    | "wellbeing";
+    | "wellbeing"
+    | "workforce";
   title: string;
   singular: string;
   intro: string;
@@ -1128,6 +1132,42 @@ export const RESOURCES: Resource[] = [
       { name: "sort_order", label: "Order", type: "number" },
     ],
   },
+  {
+    key: "jobs",
+    table: "job_openings",
+    section: "workforce",
+    title: "Job vacancies",
+    singular: "vacancy",
+    intro:
+      "Open positions shown on the Job vacancies page. People apply through the application form with the job filled in, and their applications appear in Recruitment. A vacancy disappears from the website after its closing date.",
+    titleField: "title",
+    columns: [
+      { name: "title", label: "Job" },
+      { name: "closing_date", label: "Closes" },
+      { name: "status", label: "Status", options: STATUS },
+    ],
+    order: [{ column: "sort_order", ascending: true }, { column: "created_at", ascending: false }],
+    publicUrl: () => "/jobs",
+    fields: [
+      { name: "title", label: "Job title", type: "text", required: true, max: 120, hint: "e.g. Live-in Caregiver for an elderly client" },
+      {
+        name: "role",
+        label: "Role on the application form",
+        type: "select",
+        options: ROLES.map((r) => ({ value: r, label: r })),
+        hint: "Filled in for the applicant when they click Apply.",
+      },
+      { name: "location", label: "Location", type: "text", max: 120, hint: "e.g. East Legon, Accra" },
+      { name: "job_type", label: "Type", type: "text", max: 60, hint: "e.g. Full-time, Part-time, Live-in, Nights" },
+      { name: "pay", label: "Pay", type: "text", max: 120, hint: "Optional, e.g. GH₵ 2,000 a month" },
+      { name: "summary", label: "Short summary", type: "textarea", max: 500, wide: true, hint: "One or two sentences shown in the list." },
+      { name: "description", label: "About the job", type: "textarea", max: 6000, wide: true },
+      { name: "requirements", label: "Requirements", type: "lines", wide: true, hint: "One per line, e.g. At least 1 year of care experience" },
+      { name: "closing_date", label: "Closing date", type: "date", hint: "Last day to apply. Leave empty to keep it open." },
+      { name: "status", label: "Status", type: "select", required: true, options: STATUS },
+      { name: "sort_order", label: "Order", type: "number" },
+    ],
+  },
 ];
 
 export function getResource(key: string) {
@@ -1181,4 +1221,5 @@ export const NEW_DEFAULTS: Record<string, Record<string, unknown>> = {
   testimonials: { status: "draft", sort_order: 100, topic: "care" },
   menus: { menu: "main", is_visible: true, sort_order: 100 },
   announcements: { audience: "public", is_active: true },
+  jobs: { status: "draft", sort_order: 100 },
 };

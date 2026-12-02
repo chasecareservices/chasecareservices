@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
 import { createSecretClient } from "@/lib/supabase/server-auth";
-import { parseLatLng } from "@/lib/care";
+import { GUARDIAN_RELATIONSHIPS, parseLatLng } from "@/lib/care";
 import { resolveShortMapsLink } from "@/lib/maps-link";
 import { sendInvitation } from "@/lib/email/send-invite";
 import { cleanDigitalAddress } from "@/lib/ghana-address";
@@ -46,6 +46,9 @@ export async function saveClient(formData: FormData): Promise<Result> {
     care_summary: text(formData, "care_summary", 2000),
     emergency_contact_name: text(formData, "emergency_contact_name", 120),
     emergency_contact_phone: text(formData, "emergency_contact_phone", 40),
+    guardian_name: text(formData, "guardian_name", 120),
+    guardian_phone: text(formData, "guardian_phone", 40),
+    guardian_relationship: GUARDIAN_RELATIONSHIPS.includes(String(formData.get("guardian_relationship"))) ? String(formData.get("guardian_relationship")) : null,
     is_active: id ? formData.get("is_active") === "on" : true,
     updated_by: staff.user.id,
   };
@@ -156,7 +159,7 @@ export async function saveCarePlan(formData: FormData): Promise<Result> {
   redirect(`/admin/care-clients/${clientId}?saved=plan#care-plan`);
 }
 
-const RELATIONSHIPS = ["Daughter", "Son", "Wife", "Husband", "Mother", "Father", "Sister", "Brother", "Grandchild", "Guardian", "Friend", "Other"];
+const RELATIONSHIPS = ["Daughter", "Son", "Spouse", "Mother", "Father", "Sister", "Brother", "Grandchild", "Guardian", "Friend", "Other"];
 
 /**
  * Gives a family member access to this client's family portal. New people get an

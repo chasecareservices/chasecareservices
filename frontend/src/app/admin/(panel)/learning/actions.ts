@@ -19,6 +19,16 @@ export async function saveLearningSettings(formData: FormData): Promise<Result> 
   if (!UUID.test(id)) return { error: "Something went wrong. Please reload the page." };
   if (!Number.isInteger(pass) || pass < 1 || pass > 100) return { error: "The pass mark must be between 1 and 100." };
   if (cpd !== null && (!Number.isFinite(cpd) || cpd < 0 || cpd > 999)) return { error: "CPD hours must be a number, e.g. 3 or 1.5." };
+  const whatsapp = text(formData, "whatsapp_group_url", 300);
+  const materials = text(formData, "materials_url", 500);
+  if (whatsapp && !/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//i.test(whatsapp))
+    return { error: "The WhatsApp group link should start with https://chat.whatsapp.com/ (in WhatsApp: group info → Invite via link → Copy link)." };
+  if (materials && !/^https:\/\//i.test(materials)) return { error: "The materials link must start with https://" };
+  const professions = formData.getAll("eligible_professions").map(String).filter((p) => p === "health_worker" || p === "teacher");
+  const { error: linkError } = await staff.supabase
+    .from("course_links")
+    .upsert({ course_id: id, whatsapp_group_url: whatsapp, materials_url: materials }, { onConflict: "course_id" });
+  if (linkError) return { error: "Couldn't save the links. Please try again." };
   const { error } = await staff.supabase
     .from("courses")
     .update({
@@ -28,6 +38,7 @@ export async function saveLearningSettings(formData: FormData): Promise<Result> 
       cpd_hours: cpd,
       practical_required: formData.get("practical_required") === "on",
       practical_description: text(formData, "practical_description", 1000),
+      eligible_professions: professions,
     })
     .eq("id", id);
   if (error) return { error: "Couldn't save. Please try again." };

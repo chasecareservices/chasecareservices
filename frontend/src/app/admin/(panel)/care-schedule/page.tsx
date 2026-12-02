@@ -5,6 +5,7 @@ import { VisitDatesPicker } from "@/components/admin/VisitDatesPicker";
 import { Card, Notice, PageHeader, adminInput } from "@/components/admin/ui";
 import { VisitStatus, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
 import { requirePermission } from "@/lib/admin/session";
+import { ARRIVAL_FAR_M, arrivalText, mapsLink } from "@/lib/care";
 
 export const metadata = { title: "Visit schedule" };
 
@@ -27,7 +28,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
   let q = staff.supabase
     .from("care_shift_status")
-    .select("id, client_id, worker_id, shift_date, start_time, end_time, notes, visit_status, report_id, report_reference")
+    .select("id, client_id, worker_id, shift_date, start_time, end_time, notes, visit_status, report_id, report_reference, arrived_at, arrival_status, arrival_lat, arrival_lng, arrival_distance_m")
     .gte("shift_date", iso(monday))
     .lte("shift_date", iso(sunday))
     .order("shift_date")
@@ -140,6 +141,24 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                             </strong>{" "}
                             {clientName.get(v.client_id!) ?? "Client"} · {workerName.get(v.worker_id!) ?? "care worker"}
                             {v.notes && <span className="block text-muted">{v.notes}</span>}
+                            {v.arrived_at && (
+                              <span
+                                className={`block font-medium ${
+                                  v.arrival_status !== "captured" || (v.arrival_distance_m ?? 0) > ARRIVAL_FAR_M ? "text-amber-800" : "text-green-800"
+                                }`}
+                              >
+                                {(v.arrival_status !== "captured" || (v.arrival_distance_m ?? 0) > ARRIVAL_FAR_M) && "⚠ "}
+                                {arrivalText(v.arrived_at, v.arrival_status, v.arrival_distance_m)}
+                                {v.arrival_lat != null && v.arrival_lng != null && (
+                                  <>
+                                    {" · "}
+                                    <a href={mapsLink(v.arrival_lat, v.arrival_lng)} target="_blank" rel="noopener noreferrer" className="underline">
+                                      map
+                                    </a>
+                                  </>
+                                )}
+                              </span>
+                            )}
                           </span>
                           <span className="flex flex-wrap items-center gap-2">
                             {v.report_id ? (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConcernBadge, Mood, ReportStatus, formatVisitDate } from "@/components/portal/ReportBits";
-import { ACTIVITIES, LOCATION_PROBLEMS, MEALS, MEDICATION, labelOf, visitTimes } from "@/lib/care";
+import { ACTIVITIES, LOCATION_PROBLEMS, MEALS, MEDICATION_LABELS, labelOf, visitTimes } from "@/lib/care";
 import { requireWorker } from "@/lib/portal/session";
 import { DocumentUploader } from "@/components/documents/DocumentUploader";
 import { getConnection } from "@/lib/drive/google";
@@ -39,7 +39,7 @@ export default async function PortalReportPage({
           <p aria-hidden="true" className="text-4xl">
             ✓
           </p>
-          <h1 className="mt-2 text-2xl font-bold">{sent ? "Report sent" : "Changes saved"}</h1>
+          <h1 className="mt-2 text-2xl font-bold">{sent ? "Daily log sent" : "Changes saved"}</h1>
           <p className="mt-1 text-green-50">
             {sent
               ? `The office has your report on ${name}. Reference ${r.reference}, sent at ${sentAt}.`
@@ -50,7 +50,7 @@ export default async function PortalReportPage({
               Back to today
             </Link>
             <Link href="/portal/report/new" className="inline-flex min-h-12 items-center rounded-full border-2 border-white px-5 font-semibold text-white">
-              Write another report
+              Write another daily log
             </Link>
           </div>
         </section>
@@ -104,7 +104,7 @@ export default async function PortalReportPage({
           </div>
           <div>
             <dt className="text-sm text-muted">Medication</dt>
-            <dd>{r.medication ? labelOf(MEDICATION, r.medication) : "Not answered"}</dd>
+            <dd>{r.medication ? labelOf(MEDICATION_LABELS, r.medication) : "Not answered"}</dd>
           </div>
           <div className="col-span-2">
             <dt className="text-sm text-muted">How the visit went</dt>

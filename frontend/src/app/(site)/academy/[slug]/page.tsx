@@ -11,6 +11,7 @@ import { DELIVERY_LABEL, placesLabel, sessionDates } from "@/lib/course-sessions
 import { certificationLabel, formatMoney } from "@/lib/format";
 import { formatHours, groupBySection } from "@/lib/learning";
 import { getLiveServerClient, getServerClient } from "@/lib/supabase/client";
+import { eligibilityText } from "@/lib/course-registrations";
 
 export const revalidate = 300;
 
@@ -58,6 +59,7 @@ export default async function CoursePage({ params }: Props) {
     next ? { label: "Next date", value: sessionDates(next.starts_on, next.ends_on) } : null,
     course.duration_text ? { label: "Duration", value: course.duration_text } : null,
     { label: "Delivery", value: DELIVERY[course.delivery_mode] ?? course.delivery_mode },
+    eligibilityText(course.eligible_professions) ? { label: "Who can join", value: eligibilityText(course.eligible_professions)! } : null,
     course.venue ? { label: "Venue", value: course.venue } : null,
     course.cpd_hours ? { label: "CPD hours", value: formatHours(Number(course.cpd_hours)) } : null,
     lessons.length ? { label: "Online lessons", value: `${lessons.length}${minutes ? ` (about ${Math.max(1, Math.round(minutes / 60))} h)` : ""}` } : null,

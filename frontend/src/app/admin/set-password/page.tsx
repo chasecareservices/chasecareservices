@@ -81,7 +81,7 @@ export default function SetPasswordPage() {
   }
 
   return (
-    <AuthCard title="Choose a password" intro="Use at least 10 characters, with upper-case and lower-case letters and a number.">
+    <AuthCard area="account" title="Choose a password" intro="Use at least 10 characters, with upper-case and lower-case letters and a number.">
       {ready === "checking" && <p role="status">Checking your link…</p>}
       {ready === "invalid" && (
         <AuthError message="This link has expired or has already been used. Ask for a new one from the sign-in page." />

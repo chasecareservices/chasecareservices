@@ -4,7 +4,7 @@ import { signOut } from "@/app/admin/actions";
 
 export default function NoAccessPage() {
   return (
-    <AuthCard
+    <AuthCard area="staff"
       title="No dashboard access"
       intro="You're signed in, but this account doesn't have a staff role, or it has been deactivated. Please ask your Chase Care administrator."
     >

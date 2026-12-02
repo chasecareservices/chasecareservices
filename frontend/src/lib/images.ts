@@ -46,7 +46,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     text: "Trained, compassionate and trusted caregivers for families in Ghana and across the diaspora — in the comfort of your home.",
     buttons: [
       { label: "Request Care", href: "/register/client" },
-      { label: "Get on our caregiver register", href: "/join-our-team" },
+      { label: "Register as a caregiver", href: "/join-our-team" },
     ],
   },
   {

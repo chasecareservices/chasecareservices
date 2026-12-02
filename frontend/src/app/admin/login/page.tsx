@@ -6,9 +6,9 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Sign in" intro="For Chase Care Services staff only.">
+    <AuthCard area="staff" title="Sign in" intro="For Chase Care Services staff only.">
       <Suspense>
-        <LoginForm />
+        <LoginForm home="/admin" area="staff" />
       </Suspense>
     </AuthCard>
   );

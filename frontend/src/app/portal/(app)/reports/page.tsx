@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConcernBadge, Mood, ReportStatus, formatVisitDate } from "@/components/portal/ReportBits";
 import { requireWorker } from "@/lib/portal/session";
 
-export const metadata = { title: "My reports" };
+export const metadata = { title: "My daily logs" };
 
 export default async function MyReportsPage() {
   const worker = await requireWorker();
@@ -16,7 +16,7 @@ export default async function MyReportsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-brand-900">My reports</h1>
+      <h1 className="text-3xl font-bold text-brand-900">My daily logs</h1>
       <p className="mt-1 text-muted">Everything you&apos;ve sent, newest first. “Read by the office” means someone has checked it.</p>
       {!reports?.length ? (
         <div className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-brand-100">

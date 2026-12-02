@@ -86,7 +86,7 @@ export default function TwoStepPage() {
   );
 
   return (
-    <AuthCard
+    <AuthCard area="staff"
       title={mode.kind === "enrol" ? "Set up two-step verification" : "Two-step verification"}
       intro={
         mode.kind === "enrol"

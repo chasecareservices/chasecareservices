@@ -18,6 +18,7 @@ import { cleanDigitalAddress } from "@/lib/ghana-address";
 
 // Options from the client proposal, section 11 ("I Need Care").
 const WHO_NEEDS_CARE = ["Myself", "Parent", "Child", "Spouse", "Relative", "Other"];
+const WHO_LABEL: Record<string, string> = { Myself: "Myself", Parent: "My parent", Child: "My child", Spouse: "My spouse", Relative: "Another relative", Other: "Someone else" };
 const SUPPORT_TYPES = [
   "Elderly care",
   "Disability",
@@ -109,7 +110,8 @@ export function CareRequestForm({ abroad = false, service }: { abroad?: boolean;
       <Honeypot />
 
       <fieldset className="space-y-5">
-        <legend className="mb-2 text-lg font-bold text-brand-900">1. Your details</legend>
+        <legend className="mb-2 text-lg font-bold text-brand-900">1. Your details (the guardian)</legend>
+        <p className="-mt-2 text-sm text-muted">If you&apos;re arranging care for someone else, you are their guardian: the person we keep in touch with.</p>
         <Field label="Your full name" htmlFor="full_name" required>
           <input id="full_name" name="full_name" required maxLength={200} autoComplete="name" className={inputClass} />
         </Field>
@@ -143,19 +145,21 @@ export function CareRequestForm({ abroad = false, service }: { abroad?: boolean;
       </fieldset>
 
       <fieldset className="space-y-5">
-        <legend className="mb-2 text-lg font-bold text-brand-900">2. Who needs care?</legend>
+        <legend className="mb-2 text-lg font-bold text-brand-900">2. The patient (who needs care)</legend>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="The person who needs care is" htmlFor="who_needs_care" required>
+          <Field label="The patient is" htmlFor="who_needs_care" required hint="Their relationship to you">
             <select id="who_needs_care" name="who_needs_care" required className={inputClass} defaultValue="">
               <option value="" disabled>
                 Choose…
               </option>
               {WHO_NEEDS_CARE.map((w) => (
-                <option key={w}>{w}</option>
+                <option key={w} value={w}>
+                  {WHO_LABEL[w]}
+                </option>
               ))}
             </select>
           </Field>
-          <Field label="Their name" htmlFor="care_recipient_name" hint="Leave empty if it's you">
+          <Field label="Patient's full name" htmlFor="care_recipient_name" hint="Leave empty if it's you">
             <input id="care_recipient_name" name="care_recipient_name" maxLength={120} autoComplete="off" className={inputClass} />
           </Field>
         </div>

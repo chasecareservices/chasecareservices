@@ -65,7 +65,7 @@ export const safeguardingStatement: LegalDocument = {
         {
           list: [
             "We agree a written care plan with each client and family, and respect each person's dignity, privacy, culture and choices.",
-            "Care workers record every visit. Families who use the ChaseCare Family portal can see visit reports and the care plan.",
+            "Care workers record every visit. Families who use the ChaseCare Family portal can see the daily logs and the care plan.",
             "Care workers must not accept money, valuable gifts or loans, handle a client's money without an agreed written arrangement, or share their personal contact details or social media with clients.",
             "Photos or videos of clients are only taken with consent, for a care purpose, and never on personal social media.",
             "Personal and health information is shared only with people who need it to keep someone safe, and is kept securely.",

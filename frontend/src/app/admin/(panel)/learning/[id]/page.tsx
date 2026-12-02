@@ -8,6 +8,7 @@ import { SessionFields } from "@/components/admin/SessionFields";
 import { sessionDates } from "@/lib/course-sessions";
 import { requirePermission } from "@/lib/admin/session";
 import { groupBySection, percent } from "@/lib/learning";
+import { PROFESSIONS } from "@/lib/course-registrations";
 
 export const metadata = { title: "Course" };
 
@@ -39,17 +40,18 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sb = staff.supabase;
   const [{ data: c }, { data: lessons }, { data: questions }, { data: enrolments }] = await Promise.all([
-    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount, practical_required, practical_description").eq("id", id).maybeSingle(),
+    sb.from("courses").select("id, slug, title, status, online_enabled, self_enrol, pass_mark, cpd_hours, fee_amount, practical_required, practical_description, eligible_professions").eq("id", id).maybeSingle(),
     sb.from("course_lessons").select("*").eq("course_id", id).order("sort_order").order("created_at"),
     sb.from("course_quiz_questions").select("*").eq("course_id", id).order("sort_order").order("created_at"),
     sb.from("course_enrolments").select("id, user_id, status, source, enrolled_at, completed_at, theory_passed_at, practical_passed_at, practical_note").eq("course_id", id).order("enrolled_at", { ascending: false }),
   ]);
   if (!c) notFound();
-  const [{ data: sessions }, { data: trainers }, { data: linked }, { data: sessionRegs }] = await Promise.all([
+  const [{ data: sessions }, { data: trainers }, { data: linked }, { data: sessionRegs }, { data: links }] = await Promise.all([
     sb.from("course_sessions").select("*").eq("course_id", id).order("starts_on"),
     sb.from("team_members").select("id, full_name, position, status").eq("kind", "trainer").order("sort_order").order("full_name"),
     sb.from("course_trainers").select("trainer_id").eq("course_id", id),
     sb.from("course_registrations").select("session_id, group_size, status").eq("course_id", id).not("session_id", "is", null).neq("status", "cancelled"),
+    sb.from("course_links").select("whatsapp_group_url, materials_url").eq("course_id", id).maybeSingle(),
   ]);
   const taken = (sid: string) => (sessionRegs ?? []).filter((r) => r.session_id === sid).reduce((n, r) => n + r.group_size, 0);
   const linkedIds = new Set((linked ?? []).map((l) => l.trainer_id));
@@ -132,6 +134,30 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                 <label className="mt-3 block text-sm font-medium text-brand-900">
                   What the practical involves (shown to learners)
                   <input name="practical_description" maxLength={1000} defaultValue={c.practical_description ?? ""} placeholder="e.g. CPR on a manikin, the recovery position and helping someone who is choking, with the trainer" className={adminInput} />
+                </label>
+              </div>
+              <div className="mt-4 grid gap-4 rounded-xl bg-brand-50 p-4 md:grid-cols-2">
+                <fieldset className="md:col-span-2">
+                  <legend className="text-sm font-semibold text-brand-900">Who can register</legend>
+                  <p className="text-xs text-muted">Tick none to keep the course open to everyone.</p>
+                  <div className="mt-2 flex flex-wrap gap-4">
+                    {PROFESSIONS.map((p) => (
+                      <label key={p.value} className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="eligible_professions" value={p.value} defaultChecked={c.eligible_professions.includes(p.value)} className="h-5 w-5 accent-brand-800" />
+                        Only {p.value === "health_worker" ? "professional health workers" : "teachers by profession"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="text-sm font-medium text-brand-900">
+                  Course WhatsApp group link
+                  <input name="whatsapp_group_url" type="url" maxLength={300} defaultValue={links?.whatsapp_group_url ?? ""} placeholder="https://chat.whatsapp.com/…" className={adminInput} />
+                  <span className="mt-1 block text-xs font-normal text-muted">In WhatsApp: group info → Invite via link → Copy link. Only enrolled learners see it.</span>
+                </label>
+                <label className="text-sm font-medium text-brand-900">
+                  Course materials link (slides, handouts, recordings)
+                  <input name="materials_url" type="url" maxLength={500} defaultValue={links?.materials_url ?? ""} placeholder="https://drive.google.com/…" className={adminInput} />
+                  <span className="mt-1 block text-xs font-normal text-muted">e.g. a shared Google Drive folder. Only enrolled learners see it.</span>
                 </label>
               </div>
               {c.status !== "published" && <p className="mt-3 text-sm text-amber-900">Note: the course page is {c.status}. Learners can still study it once enrolled.</p>}

@@ -52,6 +52,8 @@ function FieldInput({ field, value, options, folder }: { field: Field; value: un
       return <input {...common} type="number" min={0} step="any" defaultValue={v} />;
     case "datetime":
       return <input {...common} type="datetime-local" defaultValue={v} />;
+    case "date":
+      return <input {...common} type="date" defaultValue={v} />;
     case "url":
       return <input {...common} type="url" defaultValue={v} placeholder="https://" />;
     case "image":

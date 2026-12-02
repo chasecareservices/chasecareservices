@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendOptions, courseRegistrationError, isLearnerType, isRegistrationStatus, learnerTypeLabel, statusLabel } from "./course-registrations";
+import { attendOptions, courseRegistrationError, eligibilityText, isLearnerType, isRegistrationStatus, learnerTypeLabel, professionLabel, statusLabel } from "./course-registrations";
 
 describe("course registrations", () => {
   it("only offers the ways a course is delivered", () => {
@@ -25,5 +25,20 @@ describe("course registrations", () => {
     expect(courseRegistrationError("P0002", "That date is no longer available. Please choose another date.")).toMatch(/another date/);
     expect(courseRegistrationError("53400", undefined)).toMatch(/full/);
     expect(courseRegistrationError("XX000", "internal detail")).not.toMatch(/internal/);
+  });
+});
+
+describe("eligibilityText", () => {
+  it("is empty for open courses", () => {
+    expect(eligibilityText([])).toBeNull();
+    expect(eligibilityText(null)).toBeNull();
+  });
+  it("names the professions", () => {
+    expect(eligibilityText(["health_worker", "teacher"])).toBe("Only for professional health workers and teachers");
+    expect(eligibilityText(["teacher"])).toBe("Only for teachers");
+  });
+  it("labels a profession", () => {
+    expect(professionLabel("health_worker")).toBe("A professional health worker");
+    expect(professionLabel("nope")).toBeNull();
   });
 });

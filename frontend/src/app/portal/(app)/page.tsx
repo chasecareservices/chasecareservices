@@ -3,8 +3,9 @@ import { InstallApp } from "@/components/portal/InstallApp";
 import { PushToggle } from "@/components/portal/PushToggle";
 import { compliance, stateInline, type Credential } from "@/lib/credentials";
 import Link from "next/link";
+import { ArrivalCheckIn } from "@/components/portal/ArrivalCheckIn";
 import { ConcernBadge, Mood, ReportStatus, VisitStatus, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
-import { todayInGhana } from "@/lib/care";
+import { arrivalText, mapsLink, todayInGhana } from "@/lib/care";
 import { requireWorker } from "@/lib/portal/session";
 
 export const metadata = { title: "Today" };
@@ -49,6 +50,61 @@ function CarePlanDetails({ plan, notes }: { plan?: Plan; notes: string | null })
   );
 }
 
+type PatientInfo = {
+  full_name: string;
+  address: string | null;
+  digital_address: string | null;
+  home_lat: number | null;
+  home_lng: number | null;
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  guardian_relationship: string | null;
+};
+
+/** Where the patient lives and who their guardian is, for the care worker assigned to them. */
+function PatientDetails({ client: c }: { client: PatientInfo }) {
+  if (!c.address && !c.digital_address && c.home_lat == null && !c.guardian_name) return null;
+  return (
+    <details className="mt-3 rounded-xl bg-brand-50 px-4 py-2">
+      <summary className="min-h-10 cursor-pointer py-1 font-semibold text-brand-800">Patient details: address and guardian</summary>
+      <dl className="space-y-2 pb-2 text-sm">
+        <div>
+          <dt className="font-semibold text-brand-900">Patient</dt>
+          <dd>{c.full_name}</dd>
+        </div>
+        {(c.address || c.digital_address || c.home_lat != null) && (
+          <div>
+            <dt className="font-semibold text-brand-900">Where you work</dt>
+            <dd>
+              {c.address && <span className="block">{c.address}</span>}
+              {c.digital_address && <span className="block">Digital address: {c.digital_address}</span>}
+              {c.home_lat != null && c.home_lng != null && (
+                <a href={mapsLink(c.home_lat, c.home_lng)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">
+                  Open the home in Google Maps
+                </a>
+              )}
+            </dd>
+          </div>
+        )}
+        {c.guardian_name && (
+          <div>
+            <dt className="font-semibold text-brand-900">Guardian</dt>
+            <dd>
+              {c.guardian_name}
+              {c.guardian_relationship && <span className="text-muted"> · the patient is their {c.guardian_relationship.toLowerCase()}</span>}
+              {c.guardian_phone && (
+                <a href={`tel:${c.guardian_phone.replace(/\s/g, "")}`} className="block font-semibold text-brand-700 underline">
+                  Call {c.guardian_phone}
+                </a>
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </details>
+  );
+}
+
 function greeting(now = new Date()) {
   const h = now.getUTCHours(); // Ghana is on UTC
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -70,7 +126,10 @@ export default async function PortalHome() {
   const today = todayInGhana();
   const weekAhead = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
   const [{ data: clients }, { data: recent }, { data: todays }, { data: plans }, { data: shifts }] = await Promise.all([
-    worker.supabase.from("care_clients").select("id, full_name, preferred_name, area, care_summary").order("full_name"),
+    worker.supabase
+      .from("care_clients")
+      .select("id, full_name, preferred_name, area, care_summary, address, digital_address, home_lat, home_lng, guardian_name, guardian_phone, guardian_relationship")
+      .order("full_name"),
     worker.supabase
       .from("care_reports")
       .select("id, reference, visit_date, mood, concern_level, status, office_note, client:care_clients(full_name, preferred_name)")
@@ -81,7 +140,7 @@ export default async function PortalHome() {
     worker.supabase.from("care_plans").select("client_id, about_me, visit_tasks, risks, medication_notes"),
     worker.supabase
       .from("care_shift_status")
-      .select("id, client_id, shift_date, start_time, end_time, notes, visit_status")
+      .select("id, client_id, shift_date, start_time, end_time, notes, visit_status, arrived_at, arrival_status, arrival_distance_m")
       .eq("worker_id", worker.user.id)
       .gte("shift_date", today)
       .lte("shift_date", weekAhead)
@@ -152,12 +211,18 @@ export default async function PortalHome() {
                   </div>
                   <VisitStatus status={v.visit_status!} />
                 </div>
+                {v.arrived_at ? (
+                  <p className="mt-3 text-sm font-semibold text-green-800">✓ {arrivalText(v.arrived_at, v.arrival_status, v.arrival_distance_m)}</p>
+                ) : (
+                  v.visit_status !== "done" &&
+                  v.visit_status !== "missed" && <ArrivalCheckIn shiftId={v.id!} clientName={clientName(v.client_id!)} />
+                )}
                 {v.visit_status !== "done" && (
                   <Link
                     href={`/portal/report/new?shift=${v.id}`}
                     className="mt-3 flex min-h-12 items-center justify-center rounded-full bg-accent-500 px-5 font-semibold text-brand-950 hover:bg-accent-400"
                   >
-                    Write report for this visit
+                    Write daily log for this visit
                   </Link>
                 )}
               </li>
@@ -215,10 +280,11 @@ export default async function PortalHome() {
                     </div>
                     {done && (
                       <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-sm font-semibold text-green-800">
-                        <span aria-hidden="true">✓ </span>Report sent today
+                        <span aria-hidden="true">✓ </span>Daily log sent today
                       </span>
                     )}
                   </div>
+                  <PatientDetails client={c} />
                   <CarePlanDetails plan={planFor.get(c.id)} notes={c.care_summary} />
                   <Link
                     href={`/portal/report/new?client=${c.id}`}
@@ -226,7 +292,7 @@ export default async function PortalHome() {
                       done ? "border-2 border-brand-800 text-brand-800 hover:bg-brand-50" : "bg-accent-500 text-brand-950 hover:bg-accent-400"
                     }`}
                   >
-                    {done ? "Write another report" : `Write today's report for ${c.preferred_name || c.full_name.split(" ")[0]}`}
+                    {done ? "Write another daily log" : `Write today's daily log for ${c.preferred_name || c.full_name.split(" ")[0]}`}
                   </Link>
                 </li>
               );
@@ -238,7 +304,7 @@ export default async function PortalHome() {
       <section aria-labelledby="recent-h">
         <div className="flex items-baseline justify-between">
           <h2 id="recent-h" className="text-xl font-bold text-brand-900">
-            Your recent reports
+            Your recent daily logs
           </h2>
           <Link href="/portal/reports" className="text-sm font-semibold text-brand-700 underline underline-offset-4">
             See all

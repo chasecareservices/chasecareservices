@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseRegistrationForm } from "@/components/academy/CourseRegistrationForm";
 import { Badge, Container } from "@/components/ui";
-import { isLearnerType } from "@/lib/course-registrations";
+import { eligibilityText, isLearnerType } from "@/lib/course-registrations";
 import { getCourse } from "@/lib/content";
 import { certificationLabel, formatMoney } from "@/lib/format";
 import { formatHours } from "@/lib/learning";
@@ -29,6 +29,7 @@ export default async function RegisterForCoursePage({ params, searchParams }: Pr
   const facts = [
     course.duration_text ? ["Duration", course.duration_text] : null,
     ["Delivery", DELIVERY[course.delivery_mode] ?? course.delivery_mode],
+    eligibilityText(course.eligible_professions) ? ["Who can join", eligibilityText(course.eligible_professions)!] : null,
     course.cpd_hours ? ["CPD hours", formatHours(Number(course.cpd_hours))] : null,
     ["Certificate", certificationLabel(course.certification_type)],
     ["Fee", course.fee_amount != null ? formatMoney(course.fee_amount, course.fee_currency) : "We'll confirm the fee"],
@@ -53,7 +54,7 @@ export default async function RegisterForCoursePage({ params, searchParams }: Pr
           <p className="mt-3 text-muted">It takes about two minutes. We&apos;ll contact you to confirm your place.</p>
           <div className="mt-8">
             <CourseRegistrationForm
-              course={{ id: course.id, slug: course.slug, title: course.title, delivery_mode: course.delivery_mode }}
+              course={{ id: course.id, slug: course.slug, title: course.title, delivery_mode: course.delivery_mode, eligible_professions: course.eligible_professions }}
               initialType={isLearnerType(as) ? as : undefined}
               dates={dates ?? []}
               initialDate={date}

@@ -4,8 +4,7 @@ import { signOutFamily } from "@/app/family/actions";
 
 export default function FamilyNoAccessPage() {
   return (
-    <AuthCard
-      subtitle="Family portal"
+    <AuthCard area="family"
       title="This account isn't linked to anyone yet"
       intro="You're signed in, but the office hasn't given this account access to a family member's care, or access has been switched off. Please call the Chase Care office."
     >

@@ -7,7 +7,7 @@ import { AVAILABILITY, ROLES } from "@/lib/recruitment";
 const LANGUAGES = ["English", "Twi", "Ga", "Ewe", "Fante", "Hausa", "Dagbani", "French"];
 
 /** "Apply to join our team": arrives in the dashboard ready to add to the recruitment pipeline. */
-export function WorkerApplicationForm() {
+export function WorkerApplicationForm({ job }: { job?: { title: string; role: string | null } | null } = {}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -31,10 +31,11 @@ export function WorkerApplicationForm() {
       email,
       phone,
       country: "Ghana",
-      subject: `Job application: ${role}`,
+      subject: job ? `Job application: ${job.title}` : `Job application: ${role}`,
       message: formValue(form, "about"),
       payload: {
         role,
+        ...(job ? { job_title: job.title } : {}),
         location: formValue(form, "location"),
         travel_areas: formValue(form, "travel_areas"),
         availability,
@@ -91,7 +92,7 @@ export function WorkerApplicationForm() {
         <legend className="mb-2 text-lg font-bold text-brand-900">2. The work</legend>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Role you're applying for" htmlFor="role" required>
-            <select id="role" name="role" required defaultValue="" className={inputClass}>
+            <select id="role" name="role" required defaultValue={job?.role && ROLES.includes(job.role) ? job.role : ""} className={inputClass}>
               <option value="" disabled>
                 Choose…
               </option>

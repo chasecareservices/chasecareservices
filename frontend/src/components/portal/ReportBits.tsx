@@ -42,7 +42,7 @@ export function formatVisitDate(date: string) {
 }
 
 const VISIT_STYLES: Record<string, { label: string; icon: string; cls: string }> = {
-  done: { label: "Report sent", icon: "✓", cls: "bg-green-100 text-green-800" },
+  done: { label: "Log sent", icon: "✓", cls: "bg-green-100 text-green-800" },
   missed: { label: "No report yet", icon: "!", cls: "bg-red-100 text-red-800" },
   in_progress: { label: "Now", icon: "●", cls: "bg-accent-100 text-accent-700" },
   upcoming: { label: "Later", icon: "○", cls: "bg-brand-100 text-brand-800" },

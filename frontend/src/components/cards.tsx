@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   courseImage,
+  mediaUrl,
   serviceCardImage,
   type Course,
   type Post,
@@ -135,14 +136,21 @@ export function PostCard({ post }: { post: Post }) {
 }
 
 export function ProductCard({ product }: { product: Product }) {
+  const photo = mediaUrl(product.image_paths?.[0]);
   return (
     <div className="flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-      <div
-        aria-hidden="true"
-        className="mb-4 flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 font-display text-3xl font-bold tracking-[0.2em] text-brand-300"
-      >
-        CHASE
-      </div>
+      {photo ? (
+        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-brand-50">
+          <Image src={photo} alt={product.name} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-contain p-2" />
+        </div>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="mb-4 flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 font-display text-3xl font-bold tracking-[0.2em] text-brand-300"
+        >
+          CHASE
+        </div>
+      )}
       <h3 className="text-lg font-semibold text-brand-900">{product.name}</h3>
       {product.description && (
         <p className="mt-2 flex-1 text-muted">{product.description}</p>

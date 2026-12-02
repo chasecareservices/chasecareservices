@@ -550,7 +550,7 @@ export function ReportForm({
             {[
               {
                 step: 0,
-                title: "The visit",
+                title: "Daily log",
                 rows: [
                   ["Client", clientName(values.client_id)],
                   ["Date", values.visit_date ? new Date(`${values.visit_date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : "—"],
