@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrivalCheckIn } from "@/components/portal/ArrivalCheckIn";
 import { ConcernBadge, Mood, ReportStatus, VisitStatus, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
 import { arrivalText, mapsLink, todayInGhana } from "@/lib/care";
+import { carePlanChangedAt, readState, type ReadState } from "@/lib/care-plan-reads";
 import { requireWorker } from "@/lib/portal/session";
 
 export const metadata = { title: "Today" };
@@ -13,12 +14,28 @@ export const metadata = { title: "Today" };
 type Plan = { about_me: string | null; visit_tasks: string[]; risks: string | null; medication_notes: string | null };
 
 /** The client's care plan, folded away until the worker opens it. */
+/** The way into a client's full care plan, flagged when there's something new to read. */
+function CarePlanLink({ clientId, state }: { clientId: string; state: ReadState }) {
+  const attention = state === "unread" || state === "updated";
+  return (
+    <Link
+      href={`/portal/clients/${clientId}`}
+      className={`mt-3 flex min-h-12 items-center justify-between gap-3 rounded-xl px-4 font-semibold ${attention ? "bg-accent-50 text-ink ring-2 ring-accent-400" : "bg-brand-50 text-brand-800 ring-1 ring-brand-100"}`}
+    >
+      <span>📋 Care plan and patient details</span>
+      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${attention ? "bg-accent-500 text-brand-950" : state === "read" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"}`}>
+        {state === "updated" ? "Updated: read now" : state === "unread" ? "New: read now" : state === "read" ? "✓ Read" : "Not written yet"}
+      </span>
+    </Link>
+  );
+}
+
 function CarePlanDetails({ plan, notes }: { plan?: Plan; notes: string | null }) {
   if (!plan && !notes) return null;
   return (
     <details className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm open:pb-4">
       <summary className="min-h-8 cursor-pointer font-semibold text-brand-800">
-        Care plan{plan?.visit_tasks.length ? ` · ${plan.visit_tasks.length} tasks each visit` : ""}
+        Quick view{plan?.visit_tasks.length ? ` · ${plan.visit_tasks.length} tasks each visit` : ""}
       </summary>
       <div className="mt-2 space-y-3 text-ink">
         {plan?.about_me && <p>{plan.about_me}</p>}
@@ -137,7 +154,7 @@ export default async function PortalHome() {
       .order("submitted_at", { ascending: false })
       .limit(5),
     worker.supabase.from("care_reports").select("client_id").eq("worker_id", worker.user.id).eq("visit_date", today),
-    worker.supabase.from("care_plans").select("client_id, about_me, visit_tasks, risks, medication_notes"),
+    worker.supabase.from("care_plans").select("client_id, about_me, visit_tasks, risks, medication_notes, updated_at"),
     worker.supabase
       .from("care_shift_status")
       .select("id, client_id, shift_date, start_time, end_time, notes, visit_status, arrived_at, arrival_status, arrival_distance_m")
@@ -148,6 +165,18 @@ export default async function PortalHome() {
       .order("shift_date")
       .order("start_time"),
   ]);
+  const [{ data: planDocs }, { data: reads }] = await Promise.all([
+    worker.supabase.from("care_documents").select("client_id, created_at, updated_at").eq("category", "care_plan"),
+    worker.supabase.from("care_plan_reads").select("client_id, read_at").eq("worker_id", worker.user.id),
+  ]);
+  const planState = (clientId: string) =>
+    readState(
+      carePlanChangedAt(
+        (plans ?? []).find((p) => p.client_id === clientId)?.updated_at,
+        (planDocs ?? []).filter((d) => d.client_id === clientId),
+      ),
+      (reads ?? []).find((r) => r.client_id === clientId)?.read_at,
+    );
   const clientName = (id: string) => {
     const c = (clients ?? []).find((x) => x.id === id);
     return c ? c.preferred_name || c.full_name : "Client";
@@ -285,6 +314,7 @@ export default async function PortalHome() {
                     )}
                   </div>
                   <PatientDetails client={c} />
+                  <CarePlanLink clientId={c.id} state={planState(c.id)} />
                   <CarePlanDetails plan={planFor.get(c.id)} notes={c.care_summary} />
                   <Link
                     href={`/portal/report/new?client=${c.id}`}

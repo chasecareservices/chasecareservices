@@ -459,6 +459,40 @@ export type Database = {
           },
         ];
       };
+      care_plan_reads: {
+        Row: {
+          client_id: string;
+          read_at: string;
+          worker_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          read_at?: string;
+          worker_id: string;
+        };
+        Update: {
+          client_id?: string;
+          read_at?: string;
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_plan_reads_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_plan_reads_worker_id_fkey";
+            columns: ["worker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       care_plans: {
         Row: {
           about_me: string | null;
@@ -3575,6 +3609,7 @@ export type Database = {
         }[];
       };
       complete_lesson: { Args: { lesson: string }; Returns: string };
+      confirm_care_plan_read: { Args: { client: string }; Returns: string };
       course_dates: {
         Args: { course: string };
         Returns: {

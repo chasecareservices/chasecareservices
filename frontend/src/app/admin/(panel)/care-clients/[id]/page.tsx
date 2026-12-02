@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { inviteFamily, saveAssignments, saveCarePlan, saveClient, setFamilyAccess } from "../actions";
 import { saveClientNeeds } from "../../care-workers/actions";
+import { carePlanChangedAt, readState } from "@/lib/care-plan-reads";
 import { GenderSelect, LanguageChecks, SkillChecks } from "@/components/availability/MatchingFields";
 import { skillLabel } from "@/lib/matching";
 import { ClientFields } from "../ClientFields";
@@ -29,7 +30,12 @@ export default async function CareClientPage({ params, searchParams }: { params:
   const today = new Date().toISOString().slice(0, 10);
   const reviewDue = plan?.review_date && plan.review_date <= today;
   if (!client) notFound();
-  const { data: familyContacts } = await staff.supabase.rpc("list_family_contacts", { client: id });
+  const [{ data: familyContacts }, { data: planReads }, { data: planDocs }] = await Promise.all([
+    staff.supabase.rpc("list_family_contacts", { client: id }),
+    staff.supabase.from("care_plan_reads").select("worker_id, read_at").eq("client_id", id),
+    staff.supabase.from("care_documents").select("created_at, updated_at").eq("client_id", id).eq("category", "care_plan"),
+  ]);
+  const planChangedAt = carePlanChangedAt(plan?.updated_at, planDocs ?? []);
   const assigned = new Set((team ?? []).map((t) => t.worker_id));
   const canEdit = staff.can("clients.edit");
 
@@ -38,7 +44,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
       {saved === "client" && <Notice>Client saved.</Notice>}
       {saved === "needs" && <Notice>Matching needs saved. They&apos;re used when you find a care worker for this client.</Notice>}
       {saved === "from-enquiry" && <Notice>Client record created from the care request. Next: write the care plan and choose the care team.</Notice>}
-      {saved === "plan" && <Notice>Care plan saved. Care workers see it in their portal straight away.</Notice>}
+      {saved === "plan" && <Notice>Care plan saved. The care team sees it in their app straight away and is asked to read it again.</Notice>}
       {saved === "team" && <Notice>Care team saved. Assigned care workers can now see this client in their portal.</Notice>}
       {saved === "family-invited" && <Notice>Invitation sent. Once they set a password, they can sign in to the family portal.</Notice>}
       {saved === "family-linked" && <Notice>They already had a family account, so they can see this client in their portal now.</Notice>}
@@ -75,6 +81,28 @@ export default async function CareClientPage({ params, searchParams }: { params:
           )}
           {!plan && <p className="mb-4 text-sm text-muted">No care plan yet. Care workers see what you write here before each visit.</p>}
           {plan && <p className="mb-4 text-xs text-muted">Last changed {formatDateTime(plan.updated_at)}. Earlier versions are in the Activity log.</p>}
+          {planChangedAt && assigned.size > 0 && (
+            <div className="mb-4 rounded-xl bg-brand-50 p-3 text-sm">
+              <p className="font-semibold text-brand-900">Read by the care team</p>
+              <p className="text-xs text-muted">Caregivers see this plan and any documents filed as &ldquo;Care plan&rdquo; in their app, and confirm when they have read it.</p>
+              <ul className="mt-2 space-y-1">
+                {(workers ?? [])
+                  .filter((w) => assigned.has(w.id))
+                  .map((w) => {
+                    const r = (planReads ?? []).find((x) => x.worker_id === w.id);
+                    const st = readState(planChangedAt, r?.read_at);
+                    return (
+                      <li key={w.id} className="flex flex-wrap justify-between gap-2">
+                        <span>{w.full_name}</span>
+                        <span className={st === "read" ? "font-semibold text-green-800" : "font-semibold text-amber-800"}>
+                          {st === "read" ? `✓ Read ${formatDateTime(r!.read_at)}` : st === "updated" ? "Not read since the last change" : "Not read yet"}
+                        </span>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </div>
+          )}
           {canEdit ? (
             <ActionForm action={saveCarePlan} submitLabel="Save care plan" inline>
               <input type="hidden" name="client_id" value={client.id} />
