@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getSession } from "@/lib/admin/session";
 import { encryptSecret, readTicket, signTicket } from "@/lib/drive/crypto";
 import { DriveError, getFile, ownerFolder, startUpload, trashFile } from "@/lib/drive/google";
@@ -20,6 +21,8 @@ export type UploadTicket = {
   nonce: string;
   folderId: string;
   uploadUrlEnc: string;
+  /** Set when this upload replaces an existing document. */
+  replaceId?: string | null;
   exp: number;
 };
 
@@ -63,7 +66,17 @@ export async function startDocumentUpload(input: {
   size: number;
   mime: string;
   category: string;
+  replaceId?: string | null;
 }): Promise<{ ticket: string } | { error: string }> {
+  // A corrected version: it goes to the same person and keeps the document's category.
+  if (input.replaceId) {
+    if (!UUID.test(input.replaceId)) return { error: "Something went wrong. Please reload the page." };
+    const session = await getSession();
+    if (session.kind !== "user" || !session.isStaff) return { error: "You don't have permission to replace documents." };
+    const { data: doc } = await session.supabase.from("care_documents").select("client_id, worker_id, category").eq("id", input.replaceId).maybeSingle();
+    if (!doc) return { error: "That document wasn't found." };
+    input = { ...input, ownerKind: doc.client_id ? "client" : "worker", ownerId: (doc.client_id ?? doc.worker_id)!, category: doc.category, reportId: null };
+  }
   if (!UUID.test(input.ownerId) || (input.reportId && !UUID.test(input.reportId))) return { error: "Something went wrong. Please reload the page." };
   const problem = checkFile({ name: input.name, size: input.size, type: input.mime });
   if (problem) return { error: problem };
@@ -97,6 +110,7 @@ export async function startDocumentUpload(input: {
       nonce,
       folderId,
       uploadUrlEnc: encryptSecret(uploadUrl),
+      replaceId: input.replaceId ?? null,
       exp: Date.now() + 2 * 3600_000,
     };
     return { ticket: signTicket(ticket) };
@@ -114,6 +128,21 @@ export async function finishDocumentUpload(ticketText: string, fileId: string): 
     const f = await getFile(fileId);
     if (!f.parents?.includes(t.folderId) || f.appProperties?.chase !== t.nonce || Number(f.size ?? t.size) !== t.size) {
       return { error: "The uploaded file didn't match. Please try again." };
+    }
+    if (t.replaceId) {
+      const { error: replaceError } = await session.supabase.rpc("replace_document_file", {
+        doc: t.replaceId,
+        new_file: f.id,
+        new_name: t.name,
+        new_mime: t.mime,
+        new_size: t.size,
+      });
+      if (replaceError) {
+        await trashFile(f.id).catch(() => undefined);
+        return { error: "The new version couldn't be saved. Please try again." };
+      }
+      revalidatePath("/admin", "layout");
+      return { ok: true };
     }
     const { error } = await session.supabase.from("care_documents").insert({
       client_id: t.ownerKind === "client" ? t.ownerId : null,
@@ -143,9 +172,15 @@ export async function deleteDocument(formData: FormData): Promise<{ error: strin
   const id = String(formData.get("id") ?? "");
   const session = await getSession();
   if (session.kind !== "user" || !session.isStaff || !UUID.test(id)) return { error: "You don't have permission to remove documents." };
+  const { data: versions } = await session.supabase.from("care_document_versions").select("drive_file_id").eq("document_id", id);
   const { data: deleted, error } = await session.supabase.from("care_documents").delete().eq("id", id).select("drive_file_id").maybeSingle();
   if (error || !deleted) return { error: "You don't have permission to remove this document." };
-  await trashFile(deleted.drive_file_id).catch((e) => console.error("[drive] trash failed:", e instanceof Error ? e.message : e));
+  for (const fileId of [deleted.drive_file_id, ...(versions ?? []).map((v) => v.drive_file_id)]) {
+    await trashFile(fileId).catch((e) => console.error("[drive] trash failed:", e instanceof Error ? e.message : e));
+  }
   revalidatePath("/admin", "layout");
+  // From the document's own page, go back to the person's page.
+  const back = String(formData.get("back") ?? "");
+  if (/^\/admin\/(care-clients|care-workers)\/[0-9a-f-]{36}#documents$/.test(back)) redirect(back);
   return undefined;
 }

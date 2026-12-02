@@ -126,6 +126,19 @@ export async function sendPiece(uploadUrl: string, body: ArrayBuffer, start: num
   throw new DriveError("Part of the file didn't reach Google Drive. Please try again.");
 }
 
+/** Uploads a file made on the server (such as an edited Word document). Returns its Drive id. */
+export async function uploadBuffer(p: { folderId: string; name: string; mime: string; data: Uint8Array; nonce: string }): Promise<string> {
+  const total = p.data.byteLength;
+  const url = await startUpload({ folderId: p.folderId, name: p.name, mime: p.mime, size: total, nonce: p.nonce });
+  const piece = 8 * 256 * 1024;
+  for (let start = 0; start < total; start += piece) {
+    const chunk = p.data.slice(start, Math.min(start + piece, total));
+    const res = await sendPiece(url, chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer, start, total);
+    if (res.done) return res.id;
+  }
+  throw new DriveError("The file didn't finish uploading to Google Drive. Please try again.");
+}
+
 export type DriveFile = { id: string; name: string; mimeType: string; size?: string; parents?: string[]; appProperties?: Record<string, string>; trashed?: boolean };
 
 export const getFile = (id: string) => api<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size,parents,appProperties,trashed`);

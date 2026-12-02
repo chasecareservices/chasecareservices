@@ -5,6 +5,7 @@ import { Card, formatDateTime } from "@/components/admin/ui";
 import { DocumentUploader } from "@/components/documents/DocumentUploader";
 import { requireStaff } from "@/lib/admin/session";
 import { CATEGORIES, categoryLabel, formatBytes } from "@/lib/drive/files";
+import { canEditInDashboard, previewKind } from "@/lib/drive/preview";
 
 /**
  * The Documents box on a client's or care worker's page: files kept in the company
@@ -31,7 +32,7 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
       <Card title={reportId ? "Files sent with this report" : "Documents"}>
         {!reportId && (
           <p className="mb-3 text-sm text-muted">
-            Kept in the company Google Drive{connected ? ` (${status?.[0]?.account_email})` : ""}, in {owner.kind === "client" ? "Clients" : "Care workers"} / {owner.name}. Only office staff can open them.
+            Kept in the company Google Drive{connected ? ` (${status?.[0]?.account_email})` : ""}, in {owner.kind === "client" ? "Clients" : "Care workers"} / {owner.name}. Only office staff can open them. Open a document to preview it, edit it or upload a corrected version.
           </p>
         )}
         {!docs?.length ? (
@@ -43,9 +44,9 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
               return (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span className="min-w-0">
-                    <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand-800 underline">
+                    <Link href={`/admin/documents/${d.id}`} className="font-semibold text-brand-800 underline">
                       {d.name}
-                    </a>
+                    </Link>
                     <span className="block text-xs text-muted">
                       {categoryLabel(d.category)} · {formatBytes(Number(d.size_bytes))} · added {formatDateTime(d.created_at)}
                       {by?.full_name ? ` by ${by.full_name}` : ""}
@@ -59,11 +60,16 @@ export async function DocumentsPanel({ owner, reportId }: { owner: { kind: "clie
                       ) : null}
                     </span>
                   </span>
+                  <span className="flex items-center gap-2">
+                    <Link href={`/admin/documents/${d.id}`} className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold text-brand-800 ring-1 ring-brand-300 hover:bg-brand-50">
+                      {canEdit && canEditInDashboard(previewKind(d.mime_type, d.name)) ? "Open / edit" : "Open"}
+                    </Link>
                   {canEdit && (
                     <ActionForm action={deleteDocument} submitLabel="Remove" secondary confirm={`Remove "${d.name}"? It goes to the Google Drive bin for 30 days.`}>
                       <input type="hidden" name="id" value={d.id} />
                     </ActionForm>
                   )}
+                  </span>
                 </li>
               );
             })}

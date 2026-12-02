@@ -144,3 +144,23 @@ html.a11y-no-motion *::after {
 html {
   scroll-padding-top: 7.5rem;
 }
+
+/* Word documents shown and edited in the dashboard. */
+.doc-preview,
+.doc-editor .ProseMirror {
+  line-height: 1.6;
+  color: var(--color-ink, #1f1a2e);
+}
+.doc-preview h1, .doc-editor .ProseMirror h1 { font-size: 1.6rem; font-weight: 700; margin: 1.2em 0 0.5em; }
+.doc-preview h2, .doc-editor .ProseMirror h2 { font-size: 1.3rem; font-weight: 700; margin: 1.1em 0 0.4em; }
+.doc-preview h3, .doc-editor .ProseMirror h3, .doc-preview h4, .doc-editor .ProseMirror h4 { font-size: 1.1rem; font-weight: 700; margin: 1em 0 0.4em; }
+.doc-preview p, .doc-editor .ProseMirror p { margin: 0.5em 0; }
+.doc-preview ul, .doc-editor .ProseMirror ul { list-style: disc; padding-left: 1.5em; margin: 0.5em 0; }
+.doc-preview ol, .doc-editor .ProseMirror ol { list-style: decimal; padding-left: 1.5em; margin: 0.5em 0; }
+.doc-preview table, .doc-editor .ProseMirror table { border-collapse: collapse; width: 100%; margin: 0.8em 0; }
+.doc-preview td, .doc-preview th, .doc-editor .ProseMirror td, .doc-editor .ProseMirror th { border: 1px solid #d6cfe6; padding: 0.4em 0.6em; vertical-align: top; text-align: left; }
+.doc-preview th, .doc-editor .ProseMirror th { background: #efedff; font-weight: 600; }
+.doc-preview blockquote, .doc-editor .ProseMirror blockquote { border-left: 3px solid #d6cfe6; padding-left: 1em; color: #5b5470; }
+.doc-preview a { color: #4c1d95; text-decoration: underline; }
+.doc-editor .ProseMirror { min-height: 50vh; outline: none; }
+.doc-editor .ProseMirror > *:first-child { margin-top: 0; }

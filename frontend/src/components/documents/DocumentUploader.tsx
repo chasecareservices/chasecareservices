@@ -14,15 +14,17 @@ type Props = {
   /** Larger text and buttons for the care worker portal. */
   large?: boolean;
   label?: string;
+  /** Upload a corrected version of this document (the old file is kept as a previous version). */
+  replaceId?: string;
 };
 
 /** Picks a file and sends it to the company Google Drive in pieces, with progress. */
-export function DocumentUploader({ ownerKind, ownerId, reportId, categories, large = false, label = "Add a document" }: Props) {
+export function DocumentUploader({ ownerKind, ownerId, reportId, categories, large = false, label = "Add a document", replaceId }: Props) {
   const router = useRouter();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [category, setCategory] = useState(categories.length === 1 ? categories[0].value : "");
+  const [category, setCategory] = useState(replaceId ? "keep" : categories.length === 1 ? categories[0].value : "");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function DocumentUploader({ ownerKind, ownerId, reportId, categories, lar
     setDone(null);
     setProgress(0);
     try {
-      const started = await startDocumentUpload({ ownerKind, ownerId, reportId: reportId ?? null, name: file.name, size: file.size, mime: file.type, category });
+      const started = await startDocumentUpload({ ownerKind, ownerId, reportId: reportId ?? null, name: file.name, size: file.size, mime: file.type, category, replaceId });
       if ("error" in started) throw new Error(started.error);
       let fileId: string | null = null;
       for (let start = 0; start < file.size; start += CHUNK_BYTES) {
@@ -65,7 +67,7 @@ export function DocumentUploader({ ownerKind, ownerId, reportId, categories, lar
   const btn = large ? "min-h-12 px-6 text-base" : "min-h-11 px-5 text-sm";
   return (
     <div className="space-y-3">
-      <div className={`grid gap-3 ${categories.length > 1 ? "sm:grid-cols-2" : ""}`}>
+      <div className={`grid gap-3 ${categories.length > 1 && !replaceId ? "sm:grid-cols-2" : ""}`}>
         <label htmlFor={`${id}-file`} className={`block font-medium text-brand-900 ${large ? "text-base" : "text-sm"}`}>
           {label}
           <input
@@ -83,7 +85,7 @@ export function DocumentUploader({ ownerKind, ownerId, reportId, categories, lar
           />
           <span className="mt-1 block text-xs font-normal text-muted">PDF, Word, Excel or a photo, up to 25 MB.</span>
         </label>
-        {categories.length > 1 && (
+        {categories.length > 1 && !replaceId && (
           <label htmlFor={`${id}-cat`} className="block text-sm font-medium text-brand-900">
             What is it?
             <select id={`${id}-cat`} value={category} disabled={busy} onChange={(e) => setCategory(e.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm">
@@ -106,7 +108,7 @@ export function DocumentUploader({ ownerKind, ownerId, reportId, categories, lar
         </div>
       )}
       <p role="status" aria-live="polite" className="text-sm">
-        {busy ? `Uploading… ${progress}%` : done ? <span className="font-semibold text-green-800">✓ {done} sent to the company Google Drive.</span> : null}
+        {busy ? `Uploading… ${progress}%` : done ? <span className="font-semibold text-green-800">✓ {done} {replaceId ? "is now the current version." : "sent to the company Google Drive."}</span> : null}
       </p>
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">

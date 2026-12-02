@@ -59,6 +59,18 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Documents open in the dashboard's own viewer, so they may be framed by this
+        // site only (never by other sites). Later rules override earlier ones.
+        source: "/api/documents/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+      {
         // The care worker portal may ask for the phone's location (to confirm visits).
         // Location stays blocked on every other page. Later rules override earlier ones.
         source: "/portal/:path*",
