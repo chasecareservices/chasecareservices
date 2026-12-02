@@ -2,8 +2,8 @@ import Link from "next/link";
 import { LogoMark } from "@/components/LogoMark";
 
 const TAGLINE: { word: string; accent: boolean }[] = [
-  { word: "Help", accent: false },
-  { word: "Care", accent: true },
+  { word: "Care", accent: false },
+  { word: "Help", accent: true },
   { word: "Assist", accent: false },
   { word: "Support", accent: true },
   { word: "Empower", accent: false },
@@ -11,7 +11,8 @@ const TAGLINE: { word: string; accent: boolean }[] = [
 
 /**
  * The CHASE logo: the hands-and-people mark, then the wordmark (purple letters, orange H and S)
- * and the Help | Care | Assist | Support | Empower tagline.
+ * and the Care | Help | Assist | Support | Empower tagline: one word for each letter of
+ * C-H-A-S-E, coloured like its letter (orange under H and S, as in the official logo).
  */
 export function Logo({
   withTagline = true,
@@ -41,7 +42,7 @@ export function Logo({
         </span>
         {withTagline && (
           <span
-            className={`mt-1 hidden whitespace-nowrap text-[0.55rem] font-semibold uppercase tracking-[0.12em] sm:block ${compactOnLaptop ? "xl:hidden 2xl:block" : ""}`}
+            className={`mt-1 hidden whitespace-nowrap text-[0.46rem] min-[340px]:block font-semibold uppercase tracking-normal min-[400px]:text-[0.5rem] min-[400px]:tracking-[0.06em] sm:text-[0.55rem] sm:tracking-[0.12em] ${compactOnLaptop ? "xl:hidden 2xl:block" : ""}`}
             aria-hidden="true"
           >
             {TAGLINE.map((t, i) => (
