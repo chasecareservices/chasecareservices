@@ -17,7 +17,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (session.kind !== "user" || !UUID.test(id) || (versionId && !UUID.test(versionId))) return new NextResponse("Not found", { status: 404 });
   // Office staff open any document their role allows. Caregivers can only view (not download)
   // the care plan documents of clients they are assigned to; the database enforces which.
-  const caregiver = !session.isStaff && session.isWorker;
+  // (Families likewise see their loved one's care plan documents, view only.)
+  const caregiver = !session.isStaff && (session.isWorker || session.isFamily);
   if (!session.isStaff && !caregiver) return new NextResponse("Not found", { status: 404 });
   if (caregiver && (versionId || download)) return new NextResponse("Not found", { status: 404 });
   if (session.isStaff && session.mfaRequired && session.currentLevel !== "aal2") return new NextResponse("Two-step verification needed", { status: 403 });

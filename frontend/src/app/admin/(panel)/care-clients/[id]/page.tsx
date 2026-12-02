@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { inviteFamily, saveAssignments, saveCarePlan, saveClient, setFamilyAccess } from "../actions";
+import { decideLocationRequest, inviteFamily, saveAssignments, saveCarePlan, saveClient, setFamilyAccess } from "../actions";
 import { saveClientNeeds } from "../../care-workers/actions";
 import { carePlanChangedAt, readState } from "@/lib/care-plan-reads";
 import { GenderSelect, LanguageChecks, SkillChecks } from "@/components/availability/MatchingFields";
@@ -30,10 +30,16 @@ export default async function CareClientPage({ params, searchParams }: { params:
   const today = new Date().toISOString().slice(0, 10);
   const reviewDue = plan?.review_date && plan.review_date <= today;
   if (!client) notFound();
-  const [{ data: familyContacts }, { data: planReads }, { data: planDocs }] = await Promise.all([
+  const [{ data: familyContacts }, { data: planReads }, { data: planDocs }, { data: locationRequests }] = await Promise.all([
     staff.supabase.rpc("list_family_contacts", { client: id }),
     staff.supabase.from("care_plan_reads").select("worker_id, read_at").eq("client_id", id),
     staff.supabase.from("care_documents").select("created_at, updated_at").eq("client_id", id).eq("category", "care_plan"),
+    staff.supabase
+      .from("care_location_requests")
+      .select("id, address, digital_address, home_lat, home_lng, created_at, requester:profiles!care_location_requests_requested_by_fkey(full_name)")
+      .eq("client_id", id)
+      .eq("status", "pending")
+      .order("created_at"),
   ]);
   const planChangedAt = carePlanChangedAt(plan?.updated_at, planDocs ?? []);
   const assigned = new Set((team ?? []).map((t) => t.worker_id));
@@ -42,6 +48,8 @@ export default async function CareClientPage({ params, searchParams }: { params:
   return (
     <>
       {saved === "client" && <Notice>Client saved.</Notice>}
+      {saved === "location-approved" && <Notice>Location updated from the family&apos;s change.</Notice>}
+      {saved === "location-rejected" && <Notice>Location change rejected. The record is unchanged.</Notice>}
       {saved === "needs" && <Notice>Matching needs saved. They&apos;re used when you find a care worker for this client.</Notice>}
       {saved === "from-enquiry" && <Notice>Client record created from the care request. Next: write the care plan and choose the care team.</Notice>}
       {saved === "plan" && <Notice>Care plan saved. The care team sees it in their app straight away and is asked to read it again.</Notice>}
@@ -163,6 +171,62 @@ export default async function CareClientPage({ params, searchParams }: { params:
         </Card>
 
         <div className="space-y-6">
+          {locationRequests && locationRequests.length > 0 && (
+            <section id="location-requests" className="scroll-mt-24">
+              <Card title="Location change from family">
+                <div className="space-y-4">
+                  {locationRequests.map((r) => {
+                    const who = (r.requester as unknown as { full_name: string | null } | null)?.full_name ?? "A family member";
+                    return (
+                      <div key={r.id} className="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200">
+                        <p className="font-semibold text-amber-950">
+                          {who} sent this on {formatDateTime(r.created_at)}:
+                        </p>
+                        <dl className="mt-2 space-y-1">
+                          {r.address && (
+                            <div>
+                              <dt className="inline font-semibold">Address: </dt>
+                              <dd className="inline">{r.address}</dd>
+                            </div>
+                          )}
+                          {r.digital_address && (
+                            <div>
+                              <dt className="inline font-semibold">Digital address: </dt>
+                              <dd className="inline">{r.digital_address}</dd>
+                            </div>
+                          )}
+                          {r.home_lat != null && r.home_lng != null && (
+                            <div>
+                              <dt className="inline font-semibold">Map pin: </dt>
+                              <dd className="inline">
+                                <a href={mapsLink(r.home_lat, r.home_lng)} target="_blank" rel="noopener noreferrer" className="underline">
+                                  open in Google Maps
+                                </a>
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+                        {canEdit && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <ActionForm action={decideLocationRequest} submitLabel="Approve and update" inline>
+                              <input type="hidden" name="request_id" value={r.id} />
+                              <input type="hidden" name="client_id" value={client.id} />
+                              <input type="hidden" name="decision" value="approve" />
+                            </ActionForm>
+                            <ActionForm action={decideLocationRequest} submitLabel="Reject" secondary inline confirm="Reject this location change? The record stays as it is.">
+                              <input type="hidden" name="request_id" value={r.id} />
+                              <input type="hidden" name="client_id" value={client.id} />
+                              <input type="hidden" name="decision" value="reject" />
+                            </ActionForm>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </section>
+          )}
           <Card title="Home location">
             {client.home_lat != null && client.home_lng != null ? (
               <>

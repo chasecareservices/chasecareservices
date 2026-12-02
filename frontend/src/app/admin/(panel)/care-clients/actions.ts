@@ -230,3 +230,16 @@ export async function setFamilyAccess(formData: FormData): Promise<Result> {
   revalidatePath(`/admin/care-clients/${clientId}`);
   redirect(`/admin/care-clients/${clientId}?saved=${active ? "family-on" : "family-off"}#family`);
 }
+
+/** Approve or reject a home location sent by a family member. */
+export async function decideLocationRequest(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("request_id") ?? "");
+  const client = String(formData.get("client_id") ?? "");
+  const approve = formData.get("decision") === "approve";
+  if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f-]{36}$/.test(client)) return { error: "Something went wrong. Please reload the page." };
+  const { error } = await staff.supabase.rpc("decide_location_request", { request: id, approve });
+  if (error) return { error: /already/i.test(error.message) ? "That change has already been dealt with." : "It couldn't be saved. Please try again." };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/care-clients/${client}?saved=${approve ? "location-approved" : "location-rejected"}#location-requests`);
+}

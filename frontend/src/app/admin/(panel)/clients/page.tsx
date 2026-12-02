@@ -34,6 +34,11 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const workerName = new Map((workers ?? []).map((w) => [w.id, (w.full_name ?? w.email ?? "").replace(/\s*\(.*\)$/, "")]));
   const teamOf = (id: string) => (assignments ?? []).filter((a) => a.client_id === id).map((a) => workerName.get(a.worker_id) ?? "—");
   const planOf = new Map((plans ?? []).map((p) => [p.client_id, p.review_date]));
+  const { data: locationRequests } = await staff.supabase
+    .from("care_location_requests")
+    .select("client_id, client:care_clients(full_name)")
+    .eq("status", "pending");
+  const waiting = [...new Map((locationRequests ?? []).map((r) => [r.client_id, (r.client as unknown as { full_name: string } | null)?.full_name ?? "Client"])).entries()];
   const today = new Date().toISOString().slice(0, 10);
   const link = (p: Record<string, string>) => `/admin/clients?${new URLSearchParams({ show, ...(q ? { q } : {}), ...p })}`;
 
@@ -50,6 +55,20 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           ) : null
         }
       />
+      {waiting.length > 0 && (
+        <div role="note" className="mb-6 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
+          <p className="font-semibold">Home location changes from families, waiting for you to check:</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {waiting.map(([id, name]) => (
+              <li key={id}>
+                <Link href={`/admin/care-clients/${id}#location-requests`} className="font-semibold underline">
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <nav aria-label="Filter clients" className="flex flex-wrap gap-2">

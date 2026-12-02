@@ -33,6 +33,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     openIncidents = Number(incidents?.[0]?.open ?? 0);
   }
 
+  let locationRequests = 0;
+  if (staff.can("clients.view")) {
+    const { data } = await staff.supabase.rpc("pending_location_requests_count");
+    locationRequests = Number(data ?? 0);
+  }
+
   let newApplications = 0;
   if (staff.can("workforce.view")) {
     const { data } = await staff.supabase.rpc("recruitment_new_applications");
@@ -78,7 +84,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...(staff.can("care_ops.view") ? [{ label: "Find a care worker", href: "/admin/matching" }] : []),
         ...(staff.can("care_ops.view") ? [{ label: "Availability", href: "/admin/availability" }] : []),
         ...(staff.can("care_ops.view") ? [{ label: "Incidents", href: "/admin/incidents", badge: openIncidents }] : []),
-        ...(staff.can("clients.view") ? [{ label: "Clients", href: "/admin/clients" }] : []),
+        ...(staff.can("clients.view") ? [{ label: "Clients", href: "/admin/clients", badge: locationRequests }] : []),
         ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Care workers", href: "/admin/care-workers" }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Recruitment", href: "/admin/recruitment", badge: newApplications }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Job vacancies", href: "/admin/content/jobs" }] : []),

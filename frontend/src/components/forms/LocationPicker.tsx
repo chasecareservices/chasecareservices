@@ -15,8 +15,9 @@ const round = (n: number) => Math.round(n * 1e6) / 1e6;
  * place or landmark, or tap the map to drop a pin (and drag it to adjust).
  * The pin is sent with the form as care_lat / care_lng / location_source.
  */
-export function LocationPicker() {
+export function LocationPicker({ initial }: { initial?: { lat: number; lng: number } | null } = {}) {
   const box = useRef<HTMLDivElement>(null);
+  const startAt = useRef(initial);
   const map = useRef<LeafletMap | null>(null);
   const marker = useRef<Marker | null>(null);
   const [pin, setPin] = useState<Pin | null>(null);
@@ -28,6 +29,7 @@ export function LocationPicker() {
   // Draws the map once, in the browser only.
   useEffect(() => {
     let cancelled = false;
+    let resize: ResizeObserver | null = null;
     (async () => {
       const L = (await import("leaflet")).default;
       if (cancelled || !box.current || map.current) return;
@@ -38,9 +40,18 @@ export function LocationPicker() {
       }).addTo(m);
       m.on("click", (e) => placePin({ lat: e.latlng.lat, lng: e.latlng.lng, source: "map" }));
       map.current = m;
+      // Redraw when the box changes size (e.g. inside a section that was folded away).
+      resize = new ResizeObserver(() => m.invalidateSize());
+      resize.observe(box.current);
+      // Show the pin already on record; it is only sent again if someone moves it.
+      if (startAt.current) {
+        await placePin({ lat: startAt.current.lat, lng: startAt.current.lng, source: "map" }, 16);
+        setPin(null);
+      }
     })();
     return () => {
       cancelled = true;
+      resize?.disconnect();
       map.current?.remove();
       map.current = null;
       marker.current = null;
