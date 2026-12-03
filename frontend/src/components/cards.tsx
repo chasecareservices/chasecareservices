@@ -144,11 +144,8 @@ export function ProductCard({ product }: { product: Product }) {
           <Image src={photo} alt={product.name} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-contain p-2" />
         </div>
       ) : (
-        <div
-          aria-hidden="true"
-          className="mb-4 flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 font-display text-3xl font-bold tracking-[0.2em] text-brand-300"
-        >
-          CHASE
+        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-brand-50">
+          <Image src="/brand/chase-care-hero.jpg" alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
         </div>
       )}
       <h3 className="text-lg font-semibold text-brand-900">{product.name}</h3>
