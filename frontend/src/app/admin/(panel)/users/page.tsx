@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ACCESS_MESSAGES, ResendAccess } from "@/components/admin/ResendAccess";
 import { PendingButton } from "@/components/feedback/PendingButton";
 import { inviteStaff, setActive, updateRoles } from "./actions";
 import { Card, Notice, PageHeader, adminButton, adminButtonSecondary, adminInput, formatDateTime } from "@/components/admin/ui";
@@ -12,12 +13,14 @@ const MESSAGES: Record<string, string> = {
   roles: "Roles updated.",
   activated: "Account reactivated.",
   deactivated: "Account deactivated. They can no longer use the dashboard.",
+  ...ACCESS_MESSAGES,
 };
 const ERRORS: Record<string, string> = {
   "invite-fields": "Please enter a name, a valid email address and a role.",
   "invite-role": "Please choose a valid staff role.",
   "invite-exists": "That email already has an account. Find them in the list below and change their roles instead.",
   "invite-failed": "The invitation could not be sent. Please check the email address and try again.",
+  "invite-email": "The invitation email couldn't be sent, so no account was made. Check Site settings → Email alerts → Send a test email.",
   "invite-role-grant": "The invitation was sent, but the role could not be given. Set it in the list below.",
   "no-secret": "Invitations need the server's secret key (SUPABASE_SECRET_KEY), which isn't set up yet.",
   "super-only": "Only a Super Admin can give or remove the Super Admin role.",
@@ -137,13 +140,18 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </p>
                 </div>
                 {canEdit && !self && (
-                  <form action={setActive}>
-                    <input type="hidden" name="user_id" value={p.id} />
-                    <input type="hidden" name="active" value={active ? "false" : "true"} />
-                    <PendingButton pendingLabel="Saving…" className={adminButtonSecondary}>
-                      {active ? "Deactivate" : "Reactivate"}
-                    </PendingButton>
-                  </form>
+                  <div className="flex flex-wrap items-start gap-2">
+                    {active && p.auth && (
+                      <ResendAccess kind="staff" userId={p.id} signedIn={!p.auth.invited} back="/admin/users" name={p.profile?.full_name || p.auth.email || "them"} />
+                    )}
+                    <form action={setActive}>
+                      <input type="hidden" name="user_id" value={p.id} />
+                      <input type="hidden" name="active" value={active ? "false" : "true"} />
+                      <PendingButton pendingLabel="Saving…" className={adminButtonSecondary}>
+                        {active ? "Deactivate" : "Reactivate"}
+                      </PendingButton>
+                    </form>
+                  </div>
                 )}
               </div>
 

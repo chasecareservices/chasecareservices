@@ -27,3 +27,27 @@ describe("learner invitation", () => {
     expect(e.text).toContain("My learning");
   });
 });
+
+describe("resent invitations and password links", () => {
+  it("marks a resent invitation as a reminder", async () => {
+    const { inviteEmail } = await import("./invite");
+    const e = inviteEmail({ kind: "worker", name: "Ama Mensah", link: "https://x.test/i", reminder: true });
+    expect(e.subject).toBe("Reminder: Your Chase Care care worker account");
+    expect(e.text).toContain("replaces any earlier invitation");
+  });
+  it("tells new staff about two-step verification", async () => {
+    const { inviteEmail } = await import("./invite");
+    const e = inviteEmail({ kind: "staff", name: "Kofi Asante", link: "https://x.test/s" });
+    expect(e.subject).toBe("Your Chase Care staff account");
+    expect(e.text).toContain("two-step verification");
+    expect(e.text).not.toContain("replaces any earlier");
+  });
+  it("sends a password link without changing anything", async () => {
+    const { passwordLinkEmail } = await import("./invite");
+    const e = passwordLinkEmail({ name: "<i>Esi</i>", link: "https://x.test/r?a=1&b=2", officePhone: "+233 1" });
+    expect(e.subject).toBe("Set a new password for your Chase Care account");
+    expect(e.html).toContain("&lt;i&gt;Esi&lt;/i&gt;");
+    expect(e.html).toContain("https://x.test/r?a=1&amp;b=2");
+    expect(e.text).toContain("your password hasn't changed");
+  });
+});

@@ -10,6 +10,7 @@ import { DocumentsPanel } from "@/components/admin/DocumentsPanel";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
 import { ConcernBadge, Mood, formatVisitDate } from "@/components/portal/ReportBits";
+import { ACCESS_MESSAGES, ResendAccess } from "@/components/admin/ResendAccess";
 import { requirePermission } from "@/lib/admin/session";
 import { mapsEmbed, mapsLink } from "@/lib/care";
 
@@ -54,6 +55,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
       {saved === "from-enquiry" && <Notice>Client record created from the care request. Next: write the care plan and choose the care team.</Notice>}
       {saved === "plan" && <Notice>Care plan saved. The care team sees it in their app straight away and is asked to read it again.</Notice>}
       {saved === "team" && <Notice>Care team saved. Assigned care workers can now see this client in their portal.</Notice>}
+      {saved && ACCESS_MESSAGES[saved] && <Notice>{ACCESS_MESSAGES[saved]}</Notice>}
       {saved === "family-invited" && <Notice>Invitation sent. Once they set a password, they can sign in to the family portal.</Notice>}
       {saved === "family-linked" && <Notice>They already had a family account, so they can see this client in their portal now.</Notice>}
       {saved === "family-on" && <Notice>Family access switched on.</Notice>}
@@ -325,6 +327,10 @@ export default async function CareClientPage({ params, searchParams }: { params:
                         </span>
                       </span>
                       {canEdit && (
+                        <div className="flex flex-wrap items-start gap-2">
+                        {f.is_active && (
+                          <ResendAccess kind="family" userId={f.user_id} contextId={client.id} signedIn={!!f.last_sign_in_at} back={`/admin/care-clients/${client.id}#family`} name={f.full_name ?? f.email ?? "them"} />
+                        )}
                         <ActionForm
                           action={setFamilyAccess}
                           submitLabel={f.is_active ? "Switch off" : "Switch on"}
@@ -335,6 +341,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
                           <input type="hidden" name="client_id" value={client.id} />
                           <input type="hidden" name="active" value={f.is_active ? "false" : "true"} />
                         </ActionForm>
+                        </div>
                       )}
                     </li>
                   ))}
