@@ -6,13 +6,16 @@ import { LessonFields, QuestionFields } from "@/components/admin/LessonFields";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
 import { SessionFields } from "@/components/admin/SessionFields";
 import { sessionDates } from "@/lib/course-sessions";
+import { ACCESS_MESSAGES, ResendAccess } from "@/components/admin/ResendAccess";
 import { requirePermission } from "@/lib/admin/session";
+import { createSecretClient } from "@/lib/supabase/server-auth";
 import { groupBySection, percent } from "@/lib/learning";
 import { PROFESSIONS } from "@/lib/course-registrations";
 
 export const metadata = { title: "Course" };
 
 const SAVED: Record<string, string> = {
+  ...ACCESS_MESSAGES,
   settings: "Settings saved.",
   lesson: "Lesson saved.",
   "lesson-added": "Lesson added.",
@@ -68,6 +71,13 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
         sb.from("certificates").select("enrolment_id, number, revoked_at").in("enrolment_id", enrolIds),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  // Who has signed in (from the auth system, readable only with the secret key).
+  const admin = createSecretClient();
+  const signedIn = new Map<string, boolean>();
+  if (admin && userIds.length) {
+    const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+    for (const u of data?.users ?? []) signedIn.set(u.id, !!u.last_sign_in_at);
+  }
   const lessonChoices = (lessons ?? []).map((l) => ({ id: l.id, title: l.title }));
   const canEdit = staff.can("academy.edit");
   const canCreate = staff.can("academy.create");
@@ -436,6 +446,7 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                             <span className="block text-xs text-muted">
                               {e.source === "self" ? "Enrolled themselves" : "Enrolled by staff"} · {formatDateTime(e.enrolled_at)}
                             </span>
+                            {signedIn.get(e.user_id) === false && <span className="mt-1 inline-block rounded-full bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-700">Not signed in yet</span>}
                           </td>
                           <td className="py-2 pr-3">
                             {e.status === "completed" ? "100%" : `${percent(doneCount, lessonIds.length)}% (${doneCount}/${lessonIds.length})`}
@@ -485,7 +496,10 @@ export default async function LearningCourseAdmin({ params, searchParams }: { pa
                               </details>
                             )}
                           </td>
-                          <td className="py-2">
+                          <td className="space-y-2 py-2">
+                            {canEdit && e.status !== "withdrawn" && signedIn.has(e.user_id) && (
+                              <ResendAccess kind="learner" userId={e.user_id} contextId={c.id} signedIn={!!signedIn.get(e.user_id)} back={`/admin/learning/${c.id}#learners`} name={people?.find((p) => p.id === e.user_id)?.full_name ?? "this learner"} />
+                            )}
                             {canEdit && e.status !== "completed" && (
                               <ActionForm action={setEnrolmentStatus} submitLabel={e.status === "withdrawn" ? "Enrol again" : "Withdraw"} inline secondary>
                                 <input type="hidden" name="course" value={c.id} />

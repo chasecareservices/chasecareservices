@@ -13,7 +13,8 @@ const VERSION = ${JSON.stringify(version)};
 const SCOPE = ${JSON.stringify(a.scope)};
 const CACHE = ${JSON.stringify(`${app}-app-`)} + VERSION;
 const OFFLINE = ${JSON.stringify(a.offline)};
-const KEEP = [OFFLINE, "/app-icons/icon-192.png", "/app-icons/icon-512.png"];
+const ICON = ${JSON.stringify(a.icon)};
+const KEEP = [OFFLINE, ICON];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(KEEP)));
@@ -52,7 +53,7 @@ self.addEventListener("push", (event) => {
   const url = typeof d.url === "string" && d.url.startsWith(SCOPE) ? d.url : SCOPE;
   event.waitUntil(self.registration.showNotification(d.title || ${JSON.stringify(a.name)}, {
     body: d.body || "",
-    icon: "/app-icons/icon-192.png",
+    icon: ICON,
     badge: "/app-icons/badge-96.png",
     tag: d.tag || undefined,
     data: { url },

@@ -9,6 +9,17 @@ export type TemplateDef = { key: string; name: string; when: string; placeholder
 
 export const TEMPLATES: TemplateDef[] = [
   {
+    key: "invite_staff",
+    name: "Staff invitation",
+    when: "When an admin invites someone to the staff dashboard.",
+    placeholders: { first_name: "Their first name" },
+    defaults: {
+      subject: "Your Chase Care staff account",
+      heading: "Welcome to the Chase Care team, {first_name}",
+      message: "You've been given an account on the Chase Care staff dashboard, where the team manages enquiries, clients, visits, the Academy and the website.",
+    },
+  },
+  {
     key: "invite_worker",
     name: "Care worker invitation",
     when: "When the office creates a care worker account.",

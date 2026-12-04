@@ -84,7 +84,7 @@ export default function SetPasswordPage() {
     <AuthCard area="account" title="Choose a password" intro="Use at least 10 characters, with upper-case and lower-case letters and a number.">
       {ready === "checking" && <p role="status">Checking your link…</p>}
       {ready === "invalid" && (
-        <AuthError message="This link has expired or has already been used. Ask for a new one from the sign-in page." />
+        <AuthError message="This link has expired or has already been used. Use “Forgot password” on the sign-in page, or ask the Chase Care office to resend your invitation." />
       )}
       {ready === "ok" && (
         <form onSubmit={onSubmit} className="space-y-4">

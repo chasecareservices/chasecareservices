@@ -11,7 +11,9 @@ import { IncidentStatus, SeverityBadge } from "@/components/care/IncidentBits";
 import { DocumentsPanel } from "@/components/admin/DocumentsPanel";
 import { CredentialsPanel } from "@/components/admin/CredentialsPanel";
 import type { Credential } from "@/lib/credentials";
+import { ACCESS_MESSAGES, ResendAccess } from "@/components/admin/ResendAccess";
 import { requireStaff } from "@/lib/admin/session";
+import { createSecretClient } from "@/lib/supabase/server-auth";
 import { phoneDigits, whatsappLink } from "@/lib/format";
 import { formatIncidentTime, kindLabel } from "@/lib/incidents";
 
@@ -26,6 +28,7 @@ const SAVED: Record<string, string> = {
   "doc-removed": "Record removed.",
   verified: "Accepted. The new expiry date is used for reminders.",
   rejected: "Marked as not accepted. The care worker sees the reason in their portal.",
+  ...ACCESS_MESSAGES,
 };
 
 export default async function CareWorkerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
@@ -78,6 +81,9 @@ export default async function CareWorkerPage({ params, searchParams }: { params:
   const skillsShown = workerSkills(profile?.skills ?? [], myCerts.map((c) => c.course_title));
   const canEditProfile = staff.can("care_ops.edit") || staff.can("workforce.edit");
   const canEditAvailability = staff.can("care_ops.edit");
+  // When they last signed in lives in the auth system, readable only with the secret key.
+  const admin = createSecretClient();
+  const lastSignIn = admin ? ((await admin.auth.admin.getUserById(id)).data?.user?.last_sign_in_at ?? null) : undefined;
   const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
   const clients = (team ?? []).map((t) => t.client as unknown as { id: string; full_name: string; area: string | null; is_active: boolean }).filter(Boolean);
@@ -220,7 +226,21 @@ export default async function CareWorkerPage({ params, searchParams }: { params:
                 <dt className="text-muted">Last report</dt>
                 <dd>{w.last_report_at ? formatDateTime(w.last_report_at) : "Never"}</dd>
               </div>
+              {lastSignIn !== undefined && (
+                <div>
+                  <dt className="text-muted">Portal sign-in</dt>
+                  <dd className={lastSignIn ? "" : "font-semibold text-accent-700"}>{lastSignIn ? `Last signed in ${formatDateTime(lastSignIn)}` : "Invited, hasn't signed in yet"}</dd>
+                </div>
+              )}
             </dl>
+            {lastSignIn !== undefined && w.is_active && staff.can("workforce.edit") && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <p className="mb-2 text-xs text-muted">
+                  {lastSignIn ? "Forgotten their password? Email them a link to choose a new one." : "Didn't get the email, or the link expired? Send it again."}
+                </p>
+                <ResendAccess kind="worker" userId={id} signedIn={!!lastSignIn} back={`/admin/care-workers/${id}`} name={w.full_name ?? w.email ?? "them"} />
+              </div>
+            )}
           </Card>
           <section id="matching" className="scroll-mt-24">
             <Card title="Matching profile">

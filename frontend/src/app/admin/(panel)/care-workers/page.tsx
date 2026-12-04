@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { inviteWorker } from "../care-clients/actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
+import { ACCESS_MESSAGES } from "@/components/admin/ResendAccess";
 import { requireStaff } from "@/lib/admin/session";
+import { createSecretClient } from "@/lib/supabase/server-auth";
 
 export const metadata = { title: "Care workers" };
 
@@ -15,10 +17,18 @@ export default async function CareWorkersPage({ searchParams }: { searchParams: 
     staff.supabase.rpc("list_care_workers"),
     staff.supabase.from("care_assignments").select("client_id, worker_id").eq("is_active", true),
   ]);
+  // Who hasn't signed in yet (from the auth system, readable only with the secret key).
+  const admin = createSecretClient();
+  const notSignedIn = new Set<string>();
+  if (admin && workers?.length) {
+    const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+    for (const u of data?.users ?? []) if (!u.last_sign_in_at) notSignedIn.add(u.id);
+  }
   const clientCount = (id: string) => (assignments ?? []).filter((a) => a.worker_id === id).length;
 
   return (
     <>
+      {saved && ACCESS_MESSAGES[saved] && <Notice>{ACCESS_MESSAGES[saved]}</Notice>}
       {saved === "invited" && <Notice>Invitation sent to {who}. They&apos;ll get an email to choose a password, then they can sign in to the care worker portal.</Notice>}
       <PageHeader title="Care workers" intro="Everyone who visits clients. Click a care worker to see their details, clients, visits, reports and documents." />
 
@@ -49,6 +59,7 @@ export default async function CareWorkersPage({ searchParams }: { searchParams: 
                         {w.full_name ?? w.email}
                       </Link>
                       {!w.is_active && <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700">Switched off</span>}
+                      {w.is_active && notSignedIn.has(w.id) && <span className="ml-2 inline-block rounded-full bg-accent-100 px-2 py-0.5 text-xs font-semibold text-accent-700">Not signed in yet</span>}
                     </td>
                     <td className="px-4 py-3">
                       {w.email}

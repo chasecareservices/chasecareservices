@@ -164,3 +164,20 @@ html {
 .doc-preview a { color: #4c1d95; text-decoration: underline; }
 .doc-editor .ProseMirror { min-height: 50vh; outline: none; }
 .doc-editor .ProseMirror > *:first-child { margin-top: 0; }
+
+/* The installed apps (opened from the home screen): feel like a phone app, not a web page. */
+@media (display-mode: standalone) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  body {
+    -webkit-touch-callout: none;
+  }
+  nav a,
+  header a,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

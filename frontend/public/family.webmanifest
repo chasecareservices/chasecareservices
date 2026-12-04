@@ -1,17 +1,101 @@
 {
-  "name": "ChaseCare Family — family portal",
+  "name": "ChaseCare Family — Family app",
   "short_name": "ChaseCare Family",
-  "description": "Visit updates and upcoming visits for the person you care about.",
+  "description": "The Chase Care Services app for families: booked visits, daily logs from the caregiver, the care plan, and a direct line to the office.",
   "id": "/family",
-  "start_url": "/family",
+  "start_url": "/family?source=app",
   "scope": "/family",
+  "lang": "en-GB",
+  "dir": "ltr",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
-  "background_color": "#f6effb",
-  "theme_color": "#2e0a4d",
+  "categories": [
+    "medical",
+    "health",
+    "lifestyle"
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
+  "prefer_related_applications": false,
+  "background_color": "#fff4e2",
+  "theme_color": "#ffffff",
   "icons": [
-    { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/app-icons/family-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icons/family-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icons/family-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Latest daily logs",
+      "short_name": "Daily logs",
+      "url": "/family?source=shortcut#reports",
+      "icons": [
+        {
+          "src": "/app-icons/family-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Care plan",
+      "short_name": "Care plan",
+      "url": "/family?source=shortcut#plan",
+      "icons": [
+        {
+          "src": "/app-icons/family-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Message the office",
+      "short_name": "Message",
+      "url": "/family?source=shortcut#message",
+      "icons": [
+        {
+          "src": "/app-icons/family-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/app-screens/family-home.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Updates from the office and booked visits"
+    },
+    {
+      "src": "/app-screens/family-logs.jpg",
+      "sizes": "1080x2340",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Daily logs from the caregiver"
+    }
   ]
 }

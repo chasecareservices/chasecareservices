@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
+import { sendInvitation } from "@/lib/email/send-invite";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -31,16 +32,13 @@ export async function inviteStaff(formData: FormData) {
   const admin = createSecretClient();
   if (!admin) redirect("/admin/users?error=no-secret");
 
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName },
-    redirectTo: `${await siteOrigin()}/admin/set-password`,
-  });
-  if (error || !data.user) {
-    redirect(`/admin/users?error=${/already|registered|exists/i.test(error?.message ?? "") ? "invite-exists" : "invite-failed"}`);
+  const invite = await sendInvitation(admin, { email, fullName, kind: "staff", redirectTo: `${await siteOrigin()}/admin/set-password` });
+  if ("error" in invite) {
+    redirect(`/admin/users?error=${invite.error === "exists" ? "invite-exists" : invite.error === "email-failed" ? "invite-email" : "invite-failed"}`);
   }
 
   // Grant the role as the signed-in staff member, so the database's own rules apply.
-  const { error: roleError } = await staff.supabase.from("user_roles").insert({ user_id: data.user.id, role_key: role });
+  const { error: roleError } = await staff.supabase.from("user_roles").insert({ user_id: invite.userId, role_key: role });
   redirect(`/admin/users?${roleError ? "error=invite-role-grant" : `saved=invited&who=${encodeURIComponent(email)}`}`);
 }
 
