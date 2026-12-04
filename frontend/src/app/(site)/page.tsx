@@ -106,7 +106,7 @@ export default async function HomePage() {
               trained and trusted caregivers today.
             </p>
             <div className="mt-6">
-              <ButtonLink href="/join-our-team">Get on our register as a caregiver</ButtonLink>
+              <ButtonLink href="/join-our-team">Register as a Caregiver</ButtonLink>
             </div>
           </article>
           <article className="rounded-3xl border border-accent-300 bg-accent-50 p-8">
