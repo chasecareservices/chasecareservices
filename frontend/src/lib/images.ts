@@ -148,30 +148,26 @@ export const COURSE_IMAGES: Record<string, SiteImage> = {
  */
 /** Photos shared by the Disability Support and Autism Support pages. */
 const SUPPORT_PHOTOS = {
-  wheelchair: { src: "/images/services/disability-support-3.jpg", alt: "A smiling support worker beside a young girl in a wheelchair, joining in a class activity" },
-  sensory: { src: "/images/services/disability-support-1.jpg", alt: "A support worker sharing a sensory activity with a young girl in a classroom" },
-  highFive: { src: "/images/services/disability-support-2.jpg", alt: "A support worker and a delighted young girl giving each other a high five" },
+  basket: { src: "/images/services/disability-support-1.jpg", alt: "A support worker sharing a basket activity with a young girl in a classroom" },
+  playing: { src: "/images/pexels/carer-playing-with-children.jpg", alt: "A smiling carer playing a building game on the floor with two boys" },
+  reading: { src: "/images/pexels/reading-with-child.jpg", alt: "A carer reading a picture book with a young girl" },
 };
 
 export const SERVICE_PHOTOS: Record<string, { card: SiteImage; gallery: SiteImage[] }> = {
   "autism-support": {
-    card: { ...SUPPORT_PHOTOS.highFive, focus: "50% 30%" },
+    card: { ...SUPPORT_PHOTOS.playing, focus: "50% 45%" },
     gallery: [
-      { ...SUPPORT_PHOTOS.sensory, focus: "55% 30%" },
-      { ...SUPPORT_PHOTOS.highFive, focus: "50% 35%" },
-      { ...SUPPORT_PHOTOS.wheelchair, focus: "60% 35%" },
+      { ...SUPPORT_PHOTOS.playing, focus: "50% 45%" },
+      { ...SUPPORT_PHOTOS.reading, focus: "50% 40%" },
+      { ...SUPPORT_PHOTOS.basket, focus: "55% 30%" },
     ],
   },
   "disability-support": {
-    card: {
-      src: "/images/services/disability-support-3.jpg",
-      alt: "A smiling support worker beside a young girl in a wheelchair, joining in a class activity",
-      focus: "65% 35%",
-    },
+    card: { ...SUPPORT_PHOTOS.basket, focus: "55% 30%" },
     gallery: [
-      { src: "/images/services/disability-support-3.jpg", alt: "A smiling support worker beside a young girl in a wheelchair, joining in a class activity", focus: "60% 35%" },
-      { src: "/images/services/disability-support-1.jpg", alt: "A support worker sharing a sensory activity with a young girl in a classroom", focus: "55% 30%" },
-      { src: "/images/services/disability-support-2.jpg", alt: "A support worker and a delighted young girl giving each other a high five", focus: "50% 35%" },
+      { ...SUPPORT_PHOTOS.basket, focus: "55% 30%" },
+      { ...SUPPORT_PHOTOS.playing, focus: "50% 45%" },
     ],
   },
 };
+
