@@ -41,7 +41,7 @@ export const HERO_SLIDES: HeroSlide[] = [
   {
     image: { src: "/videos/chase-hero-poster.jpg", alt: "A smiling nurse caring for an older woman, with the CHASE logo", focus: "80% 50%" },
     video: { src: "/videos/chase-hero.mp4", webm: "/videos/chase-hero.webm", poster: "/videos/chase-hero-poster.jpg" },
-    eyebrow: "Training compassion. Delivering excellence.",
+    eyebrow: "Training with Compassion, Delivering Excellence.",
     heading: "Better Care. Better Lives.",
     text: "Trained, compassionate and trusted caregivers for families in Ghana and across the diaspora — in the comfort of your home.",
     buttons: [
