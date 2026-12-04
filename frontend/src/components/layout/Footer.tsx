@@ -20,6 +20,7 @@ const QUICK_LINKS = [
   { label: "News & Blog", href: "/journal" },
   { label: "Family sign-in", href: "/family/login" },
   { label: "Care worker sign-in", href: "/portal/login" },
+  { label: "Get the Chase Care apps", href: "/app" },
 ];
 
 /** Used if the footer menu in the database is empty: the policies in src/lib/legal. */

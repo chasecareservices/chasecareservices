@@ -89,7 +89,7 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
 
       <AnnouncementList items={news ?? []} />
 
-      <section aria-labelledby="visits-h">
+      <section id="visits" aria-labelledby="visits-h" className="scroll-mt-24">
         <h2 id="visits-h" className="text-xl font-bold text-brand-900">
           Visits in the next two weeks
         </h2>
@@ -112,7 +112,7 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
         )}
       </section>
 
-      <section aria-labelledby="reports-h">
+      <section id="reports" aria-labelledby="reports-h" className="scroll-mt-24">
         <h2 id="reports-h" className="text-xl font-bold text-brand-900">
           Latest daily logs
         </h2>
@@ -139,6 +139,7 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
         )}
       </section>
 
+      <div id="plan" className="-mb-8 scroll-mt-24" aria-hidden="true" />
       {plan && (plan.about_me || plan.goals.length || plan.visit_tasks.length) ? (
         <section aria-labelledby="plan-h" className="rounded-2xl bg-white p-5 ring-1 ring-brand-100">
           <h2 id="plan-h" className="text-xl font-bold text-brand-900">

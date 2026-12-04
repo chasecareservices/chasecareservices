@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { AuthCard } from "@/components/admin/AuthCard";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { InstallApp } from "@/components/portal/InstallApp";
 
 export default function FamilyLoginPage() {
   return (
@@ -10,6 +11,7 @@ export default function FamilyLoginPage() {
       <Suspense>
         <LoginForm home="/family" area="family" />
       </Suspense>
+      <InstallApp app="family" place="login" />
     </AuthCard>
   );
 }

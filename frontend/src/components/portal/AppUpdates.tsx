@@ -57,7 +57,7 @@ export function AppUpdates({ app = "worker" }: { app?: AppKey }) {
 
   if (!waiting) return null;
   return (
-    <div role="status" className={`fixed inset-x-0 z-40 px-4 ${app === "family" ? "bottom-4" : "bottom-24"}`}>
+    <div role="status" className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 px-4">
       <div className="mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-brand-900 p-4 text-white shadow-lg">
         <p className="flex-1 text-sm">
           <strong className="block text-base">A new version is ready</strong>

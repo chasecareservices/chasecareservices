@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   A11Y_EVENT,
@@ -38,8 +39,13 @@ const TOGGLES: { key: "contrast" | "links" | "font" | "motion"; label: string; h
   { key: "motion", label: "Stop animations", hint: "No sliding or fading" },
 ];
 
-/** ♿ tab on the right edge that opens the accessibility options. */
-export function A11yMenu() {
+/** Inside the installed apps (signed-in worker and family pages) the button sits in the app's header instead. */
+const inApp = (p: string) => /^\/(portal|family)(\/|$)/.test(p) && !/^\/(portal|family)\/(login|no-access)/.test(p);
+
+/** ♿ tab on the right edge that opens the accessibility options (or, with `inHeader`, a header button). */
+export function A11yMenu({ inHeader = false }: { inHeader?: boolean }) {
+  const pathname = usePathname() ?? "";
+  const hidden = !inHeader && inApp(pathname);
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<A11yPrefs>(DEFAULT_A11Y);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -63,6 +69,7 @@ export function A11yMenu() {
   };
 
   const active = prefClasses(prefs).length > 0;
+  if (hidden) return null;
 
   return (
     <div className="notranslate" translate="no">
@@ -72,10 +79,14 @@ export function A11yMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="a11y-panel"
-        className="fixed right-0 top-1/2 z-50 flex h-12 w-11 -translate-y-1/2 items-center justify-center rounded-l-xl bg-accent-500 text-brand-950 shadow-lg hover:bg-accent-400"
+        className={
+          inHeader
+            ? "relative flex h-11 w-11 items-center justify-center rounded-full text-brand-800 hover:bg-brand-50"
+            : "fixed right-0 top-1/2 z-50 flex h-12 w-11 -translate-y-1/2 items-center justify-center rounded-l-xl bg-accent-500 text-brand-950 shadow-lg hover:bg-accent-400"
+        }
       >
         <span className="sr-only">Accessibility options</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={inHeader ? "h-6 w-6" : "h-7 w-7"} fill="currentColor">
           <circle cx="12" cy="4" r="2" />
           <path d="M19 8.5c0 .6-.4 1-1 1.1l-4 .5v3.4l1.9 6.2a1 1 0 1 1-1.9.6L12.3 15h-.6L10 20.3a1 1 0 1 1-1.9-.6l1.9-6.2v-3.4l-4-.5a1 1 0 0 1 .2-2l5.8.6 5.8-.6c.6-.1 1.2.4 1.2 1z" />
         </svg>
@@ -95,7 +106,11 @@ export function A11yMenu() {
               buttonRef.current?.focus();
             }
           }}
-          className="fixed right-14 top-1/2 z-50 max-h-[90vh] w-[min(20rem,calc(100vw-5rem))] -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 text-ink shadow-2xl ring-1 ring-brand-100"
+          className={
+            inHeader
+              ? "fixed right-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-50 max-h-[80vh] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl bg-white p-5 text-ink shadow-2xl ring-1 ring-brand-100"
+              : "fixed right-14 top-1/2 z-50 max-h-[90vh] w-[min(20rem,calc(100vw-5rem))] -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 text-ink shadow-2xl ring-1 ring-brand-100"
+          }
         >
           <div className="flex items-center justify-between">
             <h2 id="a11y-heading" className="text-lg font-bold text-brand-900">

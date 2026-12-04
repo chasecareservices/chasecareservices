@@ -20,6 +20,8 @@ const STATIC_PATHS = [
   "/register/client",
   "/register/worker",
   "/community/events",
+  "/app",
+  "/jobs",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
