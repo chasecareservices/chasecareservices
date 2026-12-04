@@ -171,7 +171,7 @@ export const PAGE_COPY: Record<string, PageCopy> = {
     sections: [
       {
         heading: "Trained to care. Ready to serve.",
-        text: "We train caregivers to meet the highest standards of care, compassion and professionalism. Get on our register as a caregiver and join our network of trained and trusted caregivers — we match you with families who value quality care.",
+        text: "We train caregivers to meet the highest standards of care, compassion and professionalism. Register as a caregiver and join our network of trained and trusted caregivers — we match you with families who value quality care.",
       },
       { heading: "Our recruitment pathway", pathway: RECRUITMENT_PATHWAY },
       {
