@@ -3032,6 +3032,8 @@ export type Database = {
           qualifications: string | null;
           sort_order: number;
           status: Database["public"]["Enums"]["content_status"];
+          tagline: string | null;
+          team_section: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -3049,6 +3051,8 @@ export type Database = {
           qualifications?: string | null;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
+          tagline?: string | null;
+          team_section?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -3065,6 +3069,8 @@ export type Database = {
           qualifications?: string | null;
           sort_order?: number;
           status?: Database["public"]["Enums"]["content_status"];
+          tagline?: string | null;
+          team_section?: string | null;
           updated_at?: string;
         };
         Relationships: [];

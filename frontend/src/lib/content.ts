@@ -168,11 +168,12 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   return data ?? [];
 });
 
-export const getTeamMembers = cache(async (kind?: "board" | "team"): Promise<TeamMember[]> => {
+/** People shown on the About page: leadership & team, ambassadors, volunteers and the board. */
+export const getTeamMembers = cache(async (kinds?: ("board" | "team" | "ambassador" | "volunteer")[]): Promise<TeamMember[]> => {
   const db = getServerClient();
   if (!db) return [];
-  let query = db.from("team_members").select("*").order("sort_order");
-  if (kind) query = query.eq("kind", kind);
+  let query = db.from("team_members").select("*").order("sort_order").order("full_name");
+  if (kinds) query = query.in("kind", kinds);
   const { data, error } = await query;
   logError("team members", error);
   return data ?? [];
