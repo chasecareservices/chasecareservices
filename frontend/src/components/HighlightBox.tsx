@@ -12,7 +12,7 @@ function Check() {
   );
 }
 
-/** Deep-purple panel with ✓ items; each item's lead words link to the relevant page. */
+/** Deep-purple panel with ✓ items; each item has a heading (linking to the relevant page) and a short paragraph. */
 export function HighlightBox({ intro, items }: { intro: string; items: HighlightItem[] }) {
   return (
     <div className="bg-brand-900 px-6 py-8 text-white sm:px-8">
@@ -21,16 +21,18 @@ export function HighlightBox({ intro, items }: { intro: string; items: Highlight
         {items.map((item) => (
           <li key={item.lead} className="flex gap-4">
             <Check />
-            <p className="leading-relaxed text-brand-100">
-              {item.href ? (
-                <Link href={item.href} className="font-semibold text-accent-400 underline-offset-4 hover:underline">
-                  {item.lead}
-                </Link>
-              ) : (
-                <strong className="text-accent-400">{item.lead}</strong>
-              )}{" "}
-              {item.text}
-            </p>
+            <div>
+              <h3 className="text-lg font-bold leading-snug text-accent-400">
+                {item.href ? (
+                  <Link href={item.href} className="underline-offset-4 hover:underline">
+                    {item.lead}
+                  </Link>
+                ) : (
+                  item.lead
+                )}
+              </h3>
+              <p className="mt-1 leading-relaxed text-brand-100">{item.text}</p>
+            </div>
           </li>
         ))}
       </ul>

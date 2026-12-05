@@ -7,7 +7,7 @@ import { ImpactStats, RecognitionList } from "@/components/Impact";
 import { RelatedInfo } from "@/components/RelatedInfo";
 import { BandHero, CheckList, Container, EmptyState } from "@/components/ui";
 import { getPartners, getTeamMembers, mediaUrl, type TeamMember, bannerFor } from "@/lib/content";
-import { MISSION, MISSION_POINTS, VALUES, VISION, WHAT_WE_DO, CHASE_MEANING } from "@/lib/site-copy";
+import { MISSION, MISSION_POINTS, VALUES, VISION, WHAT_WE_DO, WHAT_WE_DO_INTRO, CHASE_MEANING } from "@/lib/site-copy";
 import { ABOUT_TEAM_STRIP } from "@/lib/images";
 
 export const revalidate = 300;
@@ -89,7 +89,7 @@ export default async function AboutPage() {
             </div>
 
             <h3 className="pt-4 text-2xl font-bold text-brand-900">What we do</h3>
-            <HighlightBox intro="Our teams deliver care, training and support that share a single purpose:" items={WHAT_WE_DO} />
+            <HighlightBox intro={WHAT_WE_DO_INTRO} items={WHAT_WE_DO} />
           </section>
 
           <section id="our-story" aria-labelledby="our-story-h" className="scroll-mt-32">

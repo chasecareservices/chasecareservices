@@ -60,7 +60,7 @@ export const WHY_CHOOSE_US: { title: string; text: string }[] = [
 /** The letters of CHASE, as used on the logo. */
 export const CHASE_MEANING = ["Care", "Help", "Assist", "Support", "Empower"];
 
-export const TRAINING_TAGLINE = "Training compassion. Delivering excellence.";
+export const TRAINING_TAGLINE = "Training with Compassion, Delivering Excellence.";
 
 export const CARE_PROCESS = ["Initial assessment", "Individual care plan", "Risk assessment", "Care records", "Regular review"];
 
@@ -75,37 +75,39 @@ export const OTHER_CONTACTS: { label: string; value: string; href: string }[] = 
   { label: "WhatsApp (UK)", value: "+44 7999 185420", href: "https://wa.me/447999185420" },
 ];
 
-/** "What we do" highlight box (About page). */
+/** "What we do" highlight box (About page). Wording approved by Chase Care. */
+export const WHAT_WE_DO_INTRO = "Our team delivers care, training and support, all guided by one shared purpose:";
+
 export const WHAT_WE_DO: { lead: string; href: string; text: string }[] = [
   {
-    lead: "Care services",
+    lead: "Care Services",
     href: "/care-services",
-    text: "for older people, people living with disability or autism, and families — at home, in the community and overnight.",
+    text: "We provide care and support for older people, people living with disabilities or autism, and their families. Our services are available at home, in the community and through overnight care.",
   },
   {
-    lead: "Care from anywhere in the world",
+    lead: "Care from Anywhere in the World",
     href: "/diaspora",
-    text: "for Ghanaian families abroad, with welfare visits, hospital support and care coordination, and regular updates.",
+    text: "We support people living in the diaspora who have loved ones in Ghana requiring care, as well as those travelling to or living in Ghana. Our services include welfare visits, hospital support, care coordination and regular updates, giving families peace of mind wherever they are in the world.",
   },
   {
-    lead: "Respite and short stays",
+    lead: "Respite and Short-Stay Services",
     href: "/respite",
-    text: "giving parents and carers time to rest, with safe, structured stays for young people and adults with additional needs.",
+    text: "We provide parents and carers with valuable time to rest and recharge, while offering young people a safe, supportive and structured environment during their stay.",
   },
   {
     lead: "ChaseCare Academy",
     href: "/academy",
-    text: "competency-based training, CPD and our signature Care Beyond Care course, plus a route into care for young people.",
+    text: "We provide competency-based training, Continuing Professional Development (CPD) and our signature Care Beyond Care courses. We also offer young people opportunities to explore and develop a career in the care sector.",
   },
   {
-    lead: "The Wellbeing Hub",
+    lead: "The Well-being Hub",
     href: "/wellbeing",
-    text: "counselling, health and laboratory referrals and support for the people who provide care.",
+    text: "We provide counselling, health and laboratory referrals, and practical support for the people who dedicate their time to caring for others. We believe that those who provide care deserve care and support too.",
   },
   {
-    lead: "Community and partnerships",
+    lead: "Community and Partnerships",
     href: "/community",
-    text: "the Monthly Community Forum, outreach and inclusion programmes, and work with schools and hospitals.",
+    text: "We bring people together through our monthly community forum, outreach initiatives and inclusion programmes. We also build meaningful partnerships with schools and hospitals to promote awareness, collaboration and better care within our communities.",
   },
 ];
 

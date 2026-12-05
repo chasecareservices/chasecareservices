@@ -29,7 +29,7 @@ export function NewsletterSignup({ tone = "light", heading = "Get new articles b
       <h2 id={`${id}-h`} className={`text-sm font-semibold uppercase tracking-widest ${dark ? "text-accent-400" : "text-accent-700"}`}>
         {heading}
       </h2>
-      <p className={`mt-2 text-sm ${dark ? "text-brand-200" : "text-muted"}`}>News, care tips and stories from Chase Care. About twice a month. Unsubscribe any time.</p>
+      <p className={`mt-2 text-sm ${dark ? "text-brand-200" : "text-muted"}`}>News, care tips and stories from Chase Care. Unsubscribe at any time.</p>
       <input type="hidden" name="source" value={pathname} />
       <div aria-hidden="true" className="absolute -left-[9999px]">
         <label htmlFor={`${id}-website`}>Leave this field empty</label>
