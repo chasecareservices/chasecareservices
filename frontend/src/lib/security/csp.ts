@@ -25,6 +25,9 @@ export function contentSecurityPolicy(nonce: string, { dev = false, framable = f
     "base-uri 'none'",
     `frame-ancestors ${framable ? "'self'" : "'none'"}`,
     "form-action 'self'",
+    // Risky DOM writes must go through the "default" policy in trusted-types.ts. Left off while
+    // developing, because Next.js's development tools don't support it.
+    ...(dev ? [] : ["require-trusted-types-for 'script'"]),
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
