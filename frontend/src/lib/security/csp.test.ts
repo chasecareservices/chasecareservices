@@ -13,6 +13,7 @@ describe("content security policy", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("require-trusted-types-for 'script'");
   });
   it("allows eval only in development and same-site framing only when asked", () => {
     expect(contentSecurityPolicy("n", { dev: true })).toContain("'unsafe-eval'");

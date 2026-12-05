@@ -11,6 +11,7 @@ import { NavigationProgress } from "@/components/feedback/NavigationProgress";
 import { TranslateLoader } from "@/components/language/TranslateLoader";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11y";
 import { NONCE_HEADER } from "@/lib/security/csp";
+import { TRUSTED_TYPES_BOOT_SCRIPT } from "@/lib/security/trusted-types";
 import { socialEntries } from "@/components/SocialLinks";
 import { getSiteSettings } from "@/lib/content";
 import { jsonLdString, organisationJsonLd } from "@/lib/structured-data";
@@ -83,6 +84,8 @@ export default async function RootLayout({
   return (
     <html lang="en-GB" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* Must come first: checks risky page changes (see lib/security/trusted-types.ts). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_BOOT_SCRIPT }} />
         {/* Applies saved accessibility choices before the page is shown (no flash). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Organisation name, logo and contacts for Google and Bing search results. */}
