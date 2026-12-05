@@ -3,12 +3,14 @@ import "@fontsource-variable/inter";
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "./globals.css";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { A11yMenu } from "@/components/A11yMenu";
 import { SiteAnalytics } from "@/components/analytics/SiteAnalytics";
 import { NavigationProgress } from "@/components/feedback/NavigationProgress";
 import { TranslateLoader } from "@/components/language/TranslateLoader";
 import { A11Y_BOOT_SCRIPT } from "@/lib/a11y";
+import { NONCE_HEADER } from "@/lib/security/csp";
 import { socialEntries } from "@/components/SocialLinks";
 import { getSiteSettings } from "@/lib/content";
 import { jsonLdString, organisationJsonLd } from "@/lib/structured-data";
@@ -65,6 +67,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // This visit's one-time code: our inline script below only runs if it carries it.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   const settings = await getSiteSettings();
   const seo = (settings.default_seo ?? {}) as { description?: string };
   const structured = organisationJsonLd({
@@ -80,7 +84,7 @@ export default async function RootLayout({
     <html lang="en-GB" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Applies saved accessibility choices before the page is shown (no flash). */}
-        <script dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Organisation name, logo and contacts for Google and Bing search results. */}
         <script
           type="application/ld+json"

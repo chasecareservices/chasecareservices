@@ -4,26 +4,6 @@ import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const storageHost = supabaseUrl ? new URL(supabaseUrl) : null;
 
-/**
- * Where scripts may come from. Anything else (for example a script an attacker manages to slip
- * onto a page from their own site) is refused by the browser.
- *  - 'self': the site's own files, including Vercel Web Analytics (/_vercel/insights).
- *  - Google Analytics (only after the visitor allows analytics cookies).
- *  - Google Translate (only when the visitor picks another language).
- * 'unsafe-inline' stays because Next.js puts small inline scripts on every page; removing it would
- * need a per-request nonce, which stops pages being cached and makes the whole site slower.
- */
-const SCRIPT_SRC = [
-  "'self'",
-  "'unsafe-inline'",
-  ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []),
-  "https://www.googletagmanager.com",
-  "https://translate.google.com",
-  "https://translate.googleapis.com",
-  "https://translate-pa.googleapis.com",
-  "https://www.gstatic.com",
-].join(" ");
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // A new value on every deployment: the care worker app uses it to offer "Update now".
@@ -50,6 +30,10 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // security.txt is generated so its Expires date always stays under a year away.
+  async rewrites() {
+    return [{ source: "/.well-known/security.txt", destination: "/security-txt" }];
+  },
   async headers() {
     return [
       {
@@ -58,13 +42,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           // Browsers must always use HTTPS for this site (2 years).
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-          // No other site can frame these pages, inject a <base> tag, load plugins, have our forms
-          // post somewhere else, or run scripts from places not listed in SCRIPT_SRC; any http://
-          // link on the page is upgraded to https://.
-          {
-            key: "Content-Security-Policy",
-            value: `script-src ${SCRIPT_SRC}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests`,
-          },
+          // The Content Security Policy for pages is set by src/middleware.ts (it needs a new
+          // one-time code for every visit). See src/lib/security/csp.ts.
           // Pages opened from this site can't reach back into it (and vice versa).
           {
             key: "Cross-Origin-Opener-Policy",
@@ -85,7 +64,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: `script-src ${SCRIPT_SRC}; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'`,
+            value: "frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'",
           },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
