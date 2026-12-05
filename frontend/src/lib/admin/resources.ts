@@ -618,7 +618,7 @@ export const RESOURCES: Resource[] = [
     title: "Team & board",
     singular: "person",
     intro:
-      "People shown on the About page (leadership and team) and Academy trainers shown on course pages. Publish only with each person's permission.",
+      "People shown on the About page (leadership & team, ambassadors, volunteers and the board) and Academy trainers shown on course pages. For two people sharing a role, put both names joined by \"&\". Publish only with each person's permission.",
     titleField: "full_name",
     columns: [
       { name: "full_name", label: "Name" },
@@ -626,8 +626,10 @@ export const RESOURCES: Resource[] = [
         name: "kind",
         label: "Group",
         options: [
-          { value: "board", label: "Board / leadership" },
-          { value: "team", label: "Team" },
+          { value: "team", label: "Leadership & team" },
+          { value: "board", label: "Board of Directors" },
+          { value: "ambassador", label: "Community Ambassador" },
+          { value: "volunteer", label: "Volunteer" },
           { value: "trainer", label: "Trainer (Academy)" },
         ],
       },
@@ -637,7 +639,7 @@ export const RESOURCES: Resource[] = [
       { column: "kind", ascending: true },
       { column: "sort_order", ascending: true },
     ],
-    publicUrl: () => "/about#board",
+    publicUrl: () => "/about#team",
     fields: [
       {
         name: "full_name",
@@ -653,10 +655,30 @@ export const RESOURCES: Resource[] = [
         type: "select",
         required: true,
         options: [
-          { value: "board", label: "Board / leadership" },
-          { value: "team", label: "Team" },
+          { value: "team", label: "Leadership & team (card with photo and biography)" },
+          { value: "board", label: "Board of Directors (name only)" },
+          { value: "ambassador", label: "Community Ambassador (name only)" },
+          { value: "volunteer", label: "Volunteer Mentor or Coordinator (name only)" },
           { value: "trainer", label: "Trainer (Academy courses)" },
         ],
+      },
+      {
+        name: "team_section",
+        label: "Heading on the About page (Leadership & team only)",
+        type: "select",
+        options: [
+          { value: "Leadership", label: "Leadership" },
+          { value: "Enterprise & Operations", label: "Enterprise & Operations" },
+          { value: "Community & Education", label: "Community & Education" },
+          { value: "Communications & Outreach", label: "Communications & Outreach" },
+        ],
+      },
+      {
+        name: "tagline",
+        label: "Focus line",
+        type: "text",
+        max: 160,
+        hint: "Shown under the role with a 📍, e.g. Partnerships | Family Outreach | Inclusion Champion",
       },
       {
         name: "qualifications",

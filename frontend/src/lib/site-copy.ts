@@ -416,3 +416,30 @@ export const PAGE_COPY: Record<string, PageCopy> = {
     ],
   },
 };
+
+/** About page: Leadership & Team Structure (approved by Mrs Sandra, December 2026). */
+export const TEAM_COPY = {
+  title: "Leadership & Team Structure",
+  intro:
+    "At Chase Care Services, our strength lies in our people. Each team member plays a vital role in building inclusive, supportive, and empowered communities across the UK and Ghana.",
+  meetTitle: "Meet the Chase Care Services Team",
+  meetText: "Building communities where care, inclusion, and enterprise thrive.",
+  sections: ["Leadership", "Enterprise & Operations", "Community & Education", "Communications & Outreach"] as const,
+  ambassadors: {
+    title: "Community Ambassadors",
+    tagline: "Local Champions for Change",
+    text: "Our ambassadors represent Chase Care Services in local communities, supporting events, raising awareness, and promoting inclusion through lived experience and leadership.",
+  },
+  volunteers: {
+    title: "Volunteer Mentors & Coordinators",
+    tagline: "The Heart of Our Community",
+    text: "Our volunteers uphold the spirit of Chase Care Services through mentoring, peer support, event assistance, and programme delivery. They are essential to creating safe, empowering, and connected community spaces.",
+  },
+  board: {
+    title: "Board of Directors",
+    text: "This board provides governance, strategic oversight, and accountability, ensuring Chase Care Services continues to grow with integrity, transparency, and community impact at its core.",
+  },
+  closingTitle: "Together, We Grow",
+  closingText:
+    "Every member of our team shares a commitment to building stronger, more inclusive communities where everyone — regardless of ability — can thrive, connect, and belong.",
+};

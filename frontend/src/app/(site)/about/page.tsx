@@ -7,7 +7,7 @@ import { ImpactStats, RecognitionList } from "@/components/Impact";
 import { RelatedInfo } from "@/components/RelatedInfo";
 import { BandHero, CheckList, Container, EmptyState } from "@/components/ui";
 import { getPartners, getTeamMembers, mediaUrl, type TeamMember, bannerFor } from "@/lib/content";
-import { MISSION, MISSION_POINTS, VALUES, VISION, WHAT_WE_DO, WHAT_WE_DO_INTRO, CHASE_MEANING } from "@/lib/site-copy";
+import { MISSION, MISSION_POINTS, TEAM_COPY, VALUES, VISION, WHAT_WE_DO, WHAT_WE_DO_INTRO, CHASE_MEANING } from "@/lib/site-copy";
 import { ABOUT_TEAM_STRIP } from "@/lib/images";
 
 export const revalidate = 300;
@@ -26,29 +26,63 @@ function initials(name: string) {
     .join("");
 }
 
+/** A card for one person, or for a pair sharing a role ("Sinead Rose & Nana Mensah"). */
 function PersonCard({ person }: { person: TeamMember }) {
   const photo = mediaUrl(person.photo_path);
+  const people = person.full_name.split("&").map((n) => n.trim()).filter(Boolean);
   return (
     <article className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
       {photo ? (
         <TeamPhoto src={photo} alt={person.full_name} crop={person.photo_crop} />
       ) : (
-        <div
-          aria-hidden="true"
-          className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-700"
-        >
-          {initials(person.full_name)}
+        <div aria-hidden="true" className="flex -space-x-3">
+          {people.map((n, i) => (
+            <div
+              key={n}
+              className={`flex h-20 w-20 items-center justify-center rounded-full text-xl font-bold ring-4 ring-white ${
+                i % 2 ? "bg-accent-100 text-accent-700" : "bg-brand-100 text-brand-700"
+              }`}
+            >
+              {initials(n)}
+            </div>
+          ))}
         </div>
       )}
-      <h3 className="mt-4 text-lg font-semibold text-brand-900">{person.full_name}</h3>
-      {person.position && <p className="text-sm font-medium text-accent-700">{person.position}</p>}
+      {person.position && <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-accent-700">{person.position}</p>}
+      <h4 className="mt-1 text-lg font-semibold text-brand-900">{person.full_name}</h4>
+      {person.tagline && <p className="mt-1 text-sm text-brand-700">📍 {person.tagline}</p>}
       {person.bio && <p className="mt-3 text-sm leading-relaxed text-muted">{person.bio}</p>}
     </article>
   );
 }
 
+/** Ambassadors, volunteers and the board: names only, as a list of chips. */
+function NameList({ title, tagline, text, people }: { title: string; tagline?: string; text: string; people: TeamMember[] }) {
+  if (!people.length) return null;
+  return (
+    <div className="rounded-2xl bg-brand-50 p-6">
+      <h3 className="text-xl font-bold text-brand-900">{title}</h3>
+      {tagline && <p className="mt-1 text-sm text-brand-700">📍 {tagline}</p>}
+      <ul className="mt-4 flex flex-wrap gap-2">
+        {people.map((p) => (
+          <li key={p.id} className="rounded-full bg-white px-4 py-1.5 text-[0.9375rem] font-medium text-brand-900 ring-1 ring-brand-100">
+            {p.full_name}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-[0.9375rem] text-muted">{text}</p>
+    </div>
+  );
+}
+
 export default async function AboutPage() {
-  const [board, team, partners] = await Promise.all([getTeamMembers("board"), getTeamMembers("team"), getPartners()]);
+  const [people, partners] = await Promise.all([getTeamMembers(["team", "ambassador", "volunteer", "board"]), getPartners()]);
+  const team = people.filter((p) => p.kind === "team");
+  const of = (kind: string) => people.filter((p) => p.kind === kind);
+  const groups = [
+    ...TEAM_COPY.sections.map((title) => ({ title, people: team.filter((p) => p.team_section === title) })),
+    { title: "More of our team", people: team.filter((p) => !TEAM_COPY.sections.some((t) => t === p.team_section)) },
+  ].filter((g) => g.people.length);
 
   return (
     <>
@@ -184,29 +218,41 @@ export default async function AboutPage() {
 
           <RecognitionList />
 
-          <section id="board" className="scroll-mt-32 space-y-5">
-            <h2 className="text-2xl font-bold text-brand-900">The people leading the organisation</h2>
-            {board.length ? (
-              <div className="grid gap-5 sm:grid-cols-2">
-                {board.map((p) => (
-                  <PersonCard key={p.id} person={p} />
+          <section id="team" className="scroll-mt-32 space-y-8">
+            <div className="space-y-3">
+              <h2 className="text-2xl font-bold text-brand-900">{TEAM_COPY.title}</h2>
+              <p>{TEAM_COPY.intro}</p>
+            </div>
+            {people.length ? (
+              <>
+                <div className="border-l-4 border-accent-500 pl-4">
+                  <p className="text-lg font-semibold text-brand-900">{TEAM_COPY.meetTitle}</p>
+                  <p className="text-muted">{TEAM_COPY.meetText}</p>
+                </div>
+                {groups.map((g) => (
+                  <div key={g.title} className="space-y-4">
+                    <h3 className="text-xl font-bold text-brand-900">{g.title}</h3>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      {g.people.map((p) => (
+                        <PersonCard key={p.id} person={p} />
+                      ))}
+                    </div>
+                  </div>
                 ))}
-              </div>
+                <NameList {...TEAM_COPY.ambassadors} people={of("ambassador")} />
+                <NameList {...TEAM_COPY.volunteers} people={of("volunteer")} />
+                <div id="board" className="scroll-mt-32">
+                  <NameList {...TEAM_COPY.board} people={of("board")} />
+                </div>
+                <div className="rounded-2xl border border-accent-200 bg-accent-50 p-6">
+                  <h3 className="text-xl font-bold text-brand-900">{TEAM_COPY.closingTitle}</h3>
+                  <p className="mt-2">{TEAM_COPY.closingText}</p>
+                </div>
+              </>
             ) : (
-              <EmptyState title="Board profiles coming soon" />
+              <EmptyState title="Team profiles coming soon" />
             )}
           </section>
-
-          {team.length > 0 && (
-            <section id="team" className="scroll-mt-32 space-y-5">
-              <h2 className="text-2xl font-bold text-brand-900">Our team</h2>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {team.map((p) => (
-                  <PersonCard key={p.id} person={p} />
-                ))}
-              </div>
-            </section>
-          )}
 
           <section id="partners" className="scroll-mt-32 space-y-5">
             <h2 className="text-2xl font-bold text-brand-900">Our partners</h2>
