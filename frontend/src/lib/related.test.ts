@@ -14,7 +14,7 @@ describe("relatedLinksFor", () => {
       "/about/how-we-care",
       "/about#vision-and-mission",
       "/about#our-values",
-      "/about#board",
+      "/about#team",
       "/about#partners",
       "/contact",
       "/register/client",
