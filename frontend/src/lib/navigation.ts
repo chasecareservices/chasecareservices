@@ -36,7 +36,7 @@ export const FALLBACK_NAV: NavLink[] = [
       { label: "How We Care", href: "/about/how-we-care" },
       { label: "Vision & Mission", href: "/about#vision-and-mission" },
       { label: "Our Values", href: "/about#our-values" },
-      { label: "Leadership & Team", href: "/about#team" },
+      { label: "Our Team", href: "/about#team" },
       { label: "Partners", href: "/about#partners" },
       { label: "Contact Us", href: "/contact" },
     ],
