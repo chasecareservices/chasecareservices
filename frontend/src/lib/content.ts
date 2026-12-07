@@ -168,6 +168,14 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   return data ?? [];
 });
 
+export const getProduct = cache(async (slug: string): Promise<Product | null> => {
+  const db = getServerClient();
+  if (!db) return null;
+  const { data, error } = await db.from("products").select("*").eq("slug", slug).maybeSingle();
+  logError("product", error);
+  return data;
+});
+
 /** People shown on the About page: leadership & team, ambassadors, volunteers and the board. */
 export const getTeamMembers = cache(async (kinds?: ("board" | "team" | "ambassador" | "volunteer")[]): Promise<TeamMember[]> => {
   const db = getServerClient();

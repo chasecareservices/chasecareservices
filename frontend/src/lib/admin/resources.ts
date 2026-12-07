@@ -23,7 +23,8 @@ export type FieldType =
   | "image-array" // one photo stored as the first item of a text[] column
   | "datetime"
   | "date" // YYYY-MM-DD
-  | "url";
+  | "url"
+  | "options"; // product options, one per line → jsonb (see lib/shop/options.ts)
 
 export type Field = {
   name: string;
@@ -608,6 +609,13 @@ export const RESOURCES: Resource[] = [
         hint: "Leave empty if you don't track stock.",
       },
       { name: "is_available", label: "Available to order", type: "checkbox" },
+      {
+        name: "variants",
+        label: "Options customers choose from",
+        type: "options",
+        wide: true,
+        hint: "One option per line: its name, a colon, then the choices separated by commas. Add +amount after a choice that costs extra. Write [text] for something the customer types in.",
+      },
       { name: "image_paths", label: "Photo", type: "image-array" },
       { name: "sort_order", label: "Order", type: "number" },
     ],

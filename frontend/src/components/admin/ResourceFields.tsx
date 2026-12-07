@@ -13,6 +13,27 @@ function FieldInput({ field, value, options, folder }: { field: Field; value: un
       return <textarea {...common} defaultValue={v} rows={field.max && field.max > 600 ? 6 : 3} maxLength={field.max} />;
     case "lines":
       return <textarea {...common} defaultValue={v} rows={6} />;
+    case "options":
+      return (
+        <>
+          <textarea
+            {...common}
+            defaultValue={v}
+            rows={5}
+            className={`${adminInput} font-mono text-[0.8125rem] leading-relaxed`}
+            placeholder={"Card type: Caregiver ID, Student ID, Staff ID +10\nLanyard: None, Purple +15, Orange +15\nName to print on the card: [text]"}
+          />
+          <span className="mt-1 block text-xs font-normal text-muted">
+            Example:
+            <br />
+            <code>Card type: Caregiver ID, Student ID, Staff ID +10</code>
+            <br />
+            <code>Lanyard: None, Purple +15, Orange +15</code>
+            <br />
+            <code>Name to print on the card: [text]</code>
+          </span>
+        </>
+      );
     case "richtext": {
       const { preserved } = blocksToText(value);
       return (

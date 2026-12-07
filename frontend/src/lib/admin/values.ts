@@ -1,5 +1,6 @@
 import { blocksToText, textToBlocks, type Block } from "@/lib/admin/richtext";
 import { slugify, type Field, type Resource } from "@/lib/admin/resources";
+import { formatOptions, parseOptions } from "@/lib/shop/options";
 
 /** A database error turned into a message staff can act on. */
 export function friendlyDbError(error: { code?: string; message?: string } | null): string | null {
@@ -58,6 +59,9 @@ export function readFields(resource: Resource, form: FormData): { values: Record
       case "lines":
         values[f.name] = raw.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 50);
         break;
+      case "options":
+        values[f.name] = parseOptions(str(form, f.name).slice(0, 5000));
+        break;
       case "tags":
         values[f.name] = raw.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 20);
         break;
@@ -106,6 +110,8 @@ export function fieldValue(field: Field, value: unknown): string {
       return Array.isArray(value) ? value.join("\n") : "";
     case "tags":
       return Array.isArray(value) ? value.join(", ") : "";
+    case "options":
+      return formatOptions(value);
     case "richtext":
       return blocksToText(value).text;
     case "datetime":
