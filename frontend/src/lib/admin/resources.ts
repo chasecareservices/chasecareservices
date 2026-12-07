@@ -1,3 +1,4 @@
+import { TEAM_COPY } from "@/lib/site-copy";
 /**
  * Every content type the dashboard can edit, described once. The list, edit and save
  * screens are generated from these definitions (see app/admin/(panel)/content).
@@ -655,7 +656,7 @@ export const RESOURCES: Resource[] = [
         type: "select",
         required: true,
         options: [
-          { value: "team", label: "Leadership & team (card with photo and biography)" },
+          { value: "team", label: "Team member (card with photo and biography)" },
           { value: "board", label: "Board of Directors (name only)" },
           { value: "ambassador", label: "Community Ambassador (name only)" },
           { value: "volunteer", label: "Volunteer Mentor or Coordinator (name only)" },
@@ -666,12 +667,7 @@ export const RESOURCES: Resource[] = [
         name: "team_section",
         label: "Heading on the About page (Leadership & team only)",
         type: "select",
-        options: [
-          { value: "Leadership", label: "Leadership" },
-          { value: "Enterprise & Operations", label: "Enterprise & Operations" },
-          { value: "Community & Education", label: "Community & Education" },
-          { value: "Communications & Outreach", label: "Communications & Outreach" },
-        ],
+        options: TEAM_COPY.sections.map((t) => ({ value: t, label: t })),
       },
       {
         name: "tagline",

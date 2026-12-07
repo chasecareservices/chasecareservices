@@ -417,14 +417,26 @@ export const PAGE_COPY: Record<string, PageCopy> = {
   },
 };
 
-/** About page: Leadership & Team Structure (approved by Mrs Sandra, December 2026). */
+/** About page: Meet the Chase Care Services Team (approved by Mrs Sandra, December 2026). */
 export const TEAM_COPY = {
-  title: "Leadership & Team Structure",
-  intro:
-    "At Chase Care Services, our strength lies in our people. Each team member plays a vital role in building inclusive, supportive, and empowered communities across the UK and Ghana.",
-  meetTitle: "Meet the Chase Care Services Team",
-  meetText: "Building communities where care, inclusion, and enterprise thrive.",
-  sections: ["Leadership", "Enterprise & Operations", "Community & Education", "Communications & Outreach"] as const,
+  title: "Meet the Chase Care Services Team",
+  subtitle: "Leadership, Compassion and Excellence in Care",
+  intro: [
+    "At Chase Care Services, our greatest strength is our people. We are a dedicated team of professionals, advocates, care coordinators and community leaders committed to improving lives through compassionate care, inclusion, training and empowerment.",
+    "Our mission is to provide quality care and support for older people, individuals with special educational needs (SEN), vulnerable adults and families who need additional support.",
+    "Guided by our values of Care, Help, Assist, Support and Empower, every member of our team plays an important role in delivering our vision.",
+    "We believe in building communities where everyone is valued, supported, included and given the opportunity to thrive.",
+  ],
+  /** Headings in the order they appear. People are placed under one in the dashboard. */
+  sections: [
+    "Executive Leadership",
+    "Management & Organisational Support",
+    "Care, Assessment & Family Support Team",
+    "Special Educational Needs & Training Team",
+    "Community Engagement & Family Outreach",
+    "Media, Communications & Digital Content",
+    "Finance & Financial Oversight",
+  ] as const,
   ambassadors: {
     title: "Community Ambassadors",
     tagline: "Local Champions for Change",
@@ -439,7 +451,23 @@ export const TEAM_COPY = {
     title: "Board of Directors",
     text: "This board provides governance, strategic oversight, and accountability, ensuring Chase Care Services continues to grow with integrity, transparency, and community impact at its core.",
   },
-  closingTitle: "Together, We Grow",
+  commitmentTitle: "Our Commitment",
+  commitmentIntro: [
+    "At Chase Care Services, we recognise that excellent care is delivered through teamwork, dedication, compassion and professionalism.",
+    "Every member of our team contributes to creating an environment where individuals are respected, families are supported, caregivers are empowered and communities are strengthened.",
+  ],
+  commitmentListIntro: "We are committed to:",
+  commitments: [
+    "Delivering compassionate, person-centred care.",
+    "Supporting older people and vulnerable individuals.",
+    "Promoting autism awareness and SEN inclusion.",
+    "Providing respite support for families and caregivers.",
+    "Empowering parents and families through community engagement.",
+    "Developing skills through education and caregiver training.",
+    "Promoting dignity, independence and equal opportunities.",
+  ],
+  closingTitle: "Together, We Make a Difference",
   closingText:
-    "Every member of our team shares a commitment to building stronger, more inclusive communities where everyone — regardless of ability — can thrive, connect, and belong.",
+    "Our team shares one vision: to build stronger, more inclusive communities where everyone, regardless of age, ability or circumstances, has the opportunity to live with dignity, confidence and purpose.",
+  signOff: ["Chase Care Services", "Training with Compassion, Delivering Excellence.", "We Care. We Help. We Assist. We Support. We Empower."],
 };

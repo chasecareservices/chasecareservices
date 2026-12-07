@@ -48,10 +48,19 @@ function PersonCard({ person }: { person: TeamMember }) {
           ))}
         </div>
       )}
-      {person.position && <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-accent-700">{person.position}</p>}
-      <h4 className="mt-1 text-lg font-semibold text-brand-900">{person.full_name}</h4>
+      <h4 className="mt-4 text-lg font-semibold text-brand-900">{person.full_name}</h4>
+      {person.position && <p className="text-sm font-semibold text-accent-700">{person.position}</p>}
       {person.tagline && <p className="mt-1 text-sm text-brand-700">📍 {person.tagline}</p>}
-      {person.bio && <p className="mt-3 text-sm leading-relaxed text-muted">{person.bio}</p>}
+      {person.bio &&
+        person.bio
+          .split(/\n\s*\n/)
+          .map((para) => para.trim())
+          .filter(Boolean)
+          .map((para, i) => (
+            <p key={i} className="mt-3 text-sm leading-relaxed text-muted">
+              {para}
+            </p>
+          ))}
     </article>
   );
 }
@@ -221,14 +230,13 @@ export default async function AboutPage() {
           <section id="team" className="scroll-mt-32 space-y-8">
             <div className="space-y-3">
               <h2 className="text-2xl font-bold text-brand-900">{TEAM_COPY.title}</h2>
-              <p>{TEAM_COPY.intro}</p>
+              <p className="text-lg font-semibold text-accent-700">{TEAM_COPY.subtitle}</p>
+              {TEAM_COPY.intro.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
             </div>
             {people.length ? (
               <>
-                <div className="border-l-4 border-accent-500 pl-4">
-                  <p className="text-lg font-semibold text-brand-900">{TEAM_COPY.meetTitle}</p>
-                  <p className="text-muted">{TEAM_COPY.meetText}</p>
-                </div>
                 {groups.map((g) => (
                   <div key={g.title} className="space-y-4">
                     <h3 className="text-xl font-bold text-brand-900">{g.title}</h3>
@@ -244,9 +252,20 @@ export default async function AboutPage() {
                 <div id="board" className="scroll-mt-32">
                   <NameList {...TEAM_COPY.board} people={of("board")} />
                 </div>
+                <div className="space-y-3 rounded-2xl bg-brand-50 p-6">
+                  <h3 className="text-xl font-bold text-brand-900">{TEAM_COPY.commitmentTitle}</h3>
+                  {TEAM_COPY.commitmentIntro.map((t) => (
+                    <p key={t} className="text-[0.9375rem]">{t}</p>
+                  ))}
+                  <p className="text-[0.9375rem] font-semibold text-brand-900">{TEAM_COPY.commitmentListIntro}</p>
+                  <CheckList items={TEAM_COPY.commitments} columns={1} />
+                </div>
                 <div className="rounded-2xl border border-accent-200 bg-accent-50 p-6">
                   <h3 className="text-xl font-bold text-brand-900">{TEAM_COPY.closingTitle}</h3>
                   <p className="mt-2">{TEAM_COPY.closingText}</p>
+                  <p className="mt-4 font-bold uppercase tracking-wide text-brand-900">{TEAM_COPY.signOff[0]}</p>
+                  <p className="font-semibold text-accent-700">{TEAM_COPY.signOff[1]}</p>
+                  <p className="text-sm text-brand-700">{TEAM_COPY.signOff[2]}</p>
                 </div>
               </>
             ) : (
