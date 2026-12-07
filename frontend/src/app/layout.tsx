@@ -85,9 +85,9 @@ export default async function RootLayout({
     <html lang="en-GB" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Must come first: checks risky page changes (see lib/security/trusted-types.ts). */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_BOOT_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_BOOT_SCRIPT }} />
         {/* Applies saved accessibility choices before the page is shown (no flash). */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: A11Y_BOOT_SCRIPT }} />
         {/* Organisation name, logo and contacts for Google and Bing search results. */}
         <script
           type="application/ld+json"

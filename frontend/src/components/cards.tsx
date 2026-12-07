@@ -137,29 +137,31 @@ export function PostCard({ post }: { post: Post }) {
 
 export function ProductCard({ product }: { product: Product }) {
   const photo = mediaUrl(product.image_paths?.[0]);
+  const hasOptions = Array.isArray(product.variants) && product.variants.length > 0;
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-      {photo ? (
-        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-brand-50">
-          <Image src={photo} alt={product.name} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-contain p-2" />
-        </div>
-      ) : (
-        <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-brand-50">
-          <Image src="/brand/chase-care-hero.jpg" alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-        </div>
-      )}
-      <h3 className="text-lg font-semibold text-brand-900">{product.name}</h3>
-      {product.description && (
-        <p className="mt-2 flex-1 text-muted">{product.description}</p>
-      )}
+    <Link
+      href={`/shop/${product.slug}`}
+      className="group flex h-full flex-col rounded-2xl border border-brand-100 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <div className="relative mb-4 aspect-[4/3] overflow-hidden rounded-xl bg-brand-50">
+        {photo ? (
+          <Image src={photo} alt={product.name} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-contain p-2" />
+        ) : (
+          <Image src="/brand/chase-care-hero.jpg" alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+        )}
+      </div>
+      <h3 className="text-lg font-semibold text-brand-900 group-hover:text-brand-700">{product.name}</h3>
+      {product.description && <p className="mt-2 line-clamp-3 flex-1 text-muted">{product.description}</p>}
       <p className="mt-4 font-semibold text-brand-800">
-        {product.price_amount != null
-          ? formatMoney(product.price_amount, product.price_currency)
-          : "Price on request"}
+        {product.price_amount != null ? (hasOptions ? "From " : "") + formatMoney(product.price_amount, product.price_currency) : "Price on request"}
       </p>
-      {!product.is_available && (
+      {product.is_available ? (
+        <span className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-accent-500 px-5 text-sm font-semibold text-brand-950 group-hover:bg-accent-400">
+          {hasOptions ? "Choose options" : "Order"} <span aria-hidden="true">&nbsp;→</span>
+        </span>
+      ) : (
         <p className="mt-1 text-sm text-muted">Currently unavailable</p>
       )}
-    </div>
+    </Link>
   );
 }

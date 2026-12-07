@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SERVICE_GROUP_PATH } from "@/components/services";
-import { getCourses, getPosts, getPublishedPageSlugs, getServices } from "@/lib/content";
+import { getCourses, getPosts, getProducts, getPublishedPageSlugs, getServices } from "@/lib/content";
 import { getUpcomingEvents } from "@/lib/events-data";
 import { LEGAL_DOCUMENTS } from "@/lib/legal";
 import { PAGE_COPY } from "@/lib/site-copy";
@@ -26,7 +26,8 @@ const STATIC_PATHS = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const [services, courses, posts, pages, events] = await Promise.all([
+  const [products, services, courses, posts, pages, events] = await Promise.all([
+    getProducts(),
     getServices(),
     getCourses(),
     getPosts(undefined, 500),
@@ -42,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...LEGAL_DOCUMENTS.map((d) => ({ url: `${base}/${d.slug}` })),
     ...services.map((s) => ({ url: `${base}${SERVICE_GROUP_PATH[s.service_group]}/${s.slug}`, lastModified: s.updated_at })),
     ...courses.map((c) => ({ url: `${base}/academy/${c.slug}`, lastModified: c.updated_at })),
+    ...products.map((p) => ({ url: `${base}/shop/${p.slug}`, lastModified: p.updated_at })),
     ...posts.map((p) => ({ url: `${base}/journal/${p.slug}`, lastModified: p.updated_at })),
     ...events.filter((e) => e.status === "published").map((e) => ({ url: `${base}/community/events/${e.slug}` })),
   ];

@@ -32,10 +32,11 @@ export default async function ShopPage() {
         )}
         <div className="mt-10 rounded-3xl bg-brand-50 p-6 sm:flex sm:items-center sm:justify-between">
           <p className="text-brand-900">
-            <strong>Online ordering is coming soon.</strong> To order now, send us a message with the items and sizes you need.
+            <strong>Tap any item</strong> to choose your options and send an order request. We&apos;ll confirm the price, payment and
+            delivery with you. Need something not listed? Send us a message.
           </p>
           <ButtonLink href="/contact?topic=contact&subject=Shop%20order" className="mt-4 sm:mt-0">
-            Order by message
+            Send a message
           </ButtonLink>
         </div>
       </Section>
