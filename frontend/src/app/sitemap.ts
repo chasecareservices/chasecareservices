@@ -15,6 +15,7 @@ const STATIC_PATHS = [
   "/respite",
   "/academy",
   "/journal",
+  "/carers-corner",
   "/shop",
   "/contact",
   "/register/client",

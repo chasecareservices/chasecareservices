@@ -85,6 +85,7 @@ export const FALLBACK_NAV: NavLink[] = [
     href: "/community",
     children: [
       { label: "News & Blog", href: "/journal" },
+      { label: "The Carer's Corner", href: "/carers-corner" },
       { label: "Monthly Forum", href: "/community/monthly-forum" },
       { label: "Community Events", href: "/community/events" },
       { label: "Community & Partnerships", href: "/community" },
