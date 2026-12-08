@@ -52,7 +52,14 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
               </label>
               <label className="text-sm font-medium text-brand-900">
                 Folder
-                <input name="folder" defaultValue="library" pattern="[a-z0-9\-]{1,40}" maxLength={40} className={adminInput} />
+                <input name="folder" defaultValue="library" pattern="[a-z0-9\-]{1,40}" maxLength={40} list="media-folders" className={adminInput} />
+                <datalist id="media-folders">
+                  <option value="library" />
+                  <option value="community" />
+                </datalist>
+                <span className="mt-1 block text-xs font-normal text-muted">
+                  Type <strong>community</strong> to show the photos on the Community events page.
+                </span>
               </label>
               <label className="text-sm font-medium text-brand-900 md:col-span-2">
                 Description for screen readers

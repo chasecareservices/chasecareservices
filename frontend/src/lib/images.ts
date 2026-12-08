@@ -171,3 +171,15 @@ export const SERVICE_PHOTOS: Record<string, { card: SiteImage; gallery: SiteImag
   },
 };
 
+
+/**
+ * Photos from our community events, shown on the Community events page. Photos uploaded to
+ * the dashboard's Media library in the folder "community" appear first, then these.
+ */
+export const COMMUNITY_PHOTOS: SiteImage[] = [
+  { src: "/images/community/autism-awareness-1.jpg", alt: "Two women in \"It's Still Me! Autism Mum\" T-shirts laughing together at a Chase Care autism awareness event", focus: "50% 30%" },
+  { src: "/images/community/autism-awareness-2.jpg", alt: "Two women at the autism awareness event smiling as they take a selfie", focus: "50% 35%" },
+  { src: "/images/community/autism-awareness-3.jpg", alt: "Three members of the Chase Care community standing together at the autism awareness event", focus: "50% 30%" },
+  { src: "/images/community/autism-awareness-4.jpg", alt: "A Chase Care team member at the refreshments table during the autism awareness event", focus: "45% 35%" },
+  { src: "/images/community/autism-awareness-5.jpg", alt: "A woman in an \"It's Still Me! Autism Mum\" T-shirt with a young man at the autism awareness event", focus: "50% 25%" },
+];
