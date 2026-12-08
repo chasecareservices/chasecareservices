@@ -1,4 +1,4 @@
-import { COURSE_IMAGES as COURSE_IMAGES_FALLBACK, SERVICE_PHOTOS } from "@/lib/images";
+import { COMMUNITY_PHOTOS, COURSE_IMAGES as COURSE_IMAGES_FALLBACK, SERVICE_PHOTOS } from "@/lib/images";
 import "server-only";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
@@ -185,6 +185,22 @@ export const getTeamMembers = cache(async (kinds?: ("board" | "team" | "ambassad
   const { data, error } = await query;
   logError("team members", error);
   return data ?? [];
+});
+
+/** Photos for the Community events page: Media library folder "community" (newest first), then the built-in ones. */
+export const getCommunityPhotos = cache(async (): Promise<import("@/lib/images").SiteImage[]> => {
+  const db = getServerClient();
+  if (!db) return COMMUNITY_PHOTOS;
+  const { data, error } = await db
+    .from("media_assets")
+    .select("object_path, alt_text")
+    .eq("bucket_id", "public-media")
+    .eq("folder", "community")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  logError("community photos", error);
+  const uploaded = (data ?? []).map((m) => ({ src: mediaUrl(m.object_path), alt: m.alt_text || "A Chase Care Services community event" }));
+  return [...uploaded, ...COMMUNITY_PHOTOS];
 });
 
 export const getPartners = cache(async (): Promise<Partner[]> => {
