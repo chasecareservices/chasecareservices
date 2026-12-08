@@ -6,6 +6,7 @@ import { PageBlocks, toBlocks } from "@/components/PageBlocks";
 import { Container } from "@/components/ui";
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
 import { getPost, mediaUrl } from "@/lib/content";
+import { CARERS_CORNER } from "@/lib/site-copy";
 
 export const revalidate = 300;
 
@@ -36,16 +37,17 @@ export default async function PostPage({ params }: Props) {
   const post = await getPost((await params).slug);
   if (!post) notFound();
   const cover = mediaUrl(post.cover_image_path);
+  const inCorner = post.category?.slug === CARERS_CORNER.category;
 
   return (
     <article>
       <header className="bg-brand-50">
         <Container className="py-12 sm:py-16">
           <Link
-            href="/journal"
+            href={inCorner ? "/carers-corner" : "/journal"}
             className="text-sm font-semibold text-brand-700 hover:underline"
           >
-            ← The ChaseCare Journal
+            ← {inCorner ? CARERS_CORNER.title : "The ChaseCare Journal"}
           </Link>
           {post.category && (
             <p className="mt-6 text-sm font-semibold uppercase tracking-widest text-accent-600">

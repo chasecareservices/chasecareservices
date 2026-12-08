@@ -471,3 +471,12 @@ export const TEAM_COPY = {
     "Our team shares one vision: to build stronger, more inclusive communities where everyone, regardless of age, ability or circumstances, has the opportunity to live with dignity, confidence and purpose.",
   signOff: ["Chase Care Services", "Training with Compassion, Delivering Excellence.", "We Care. We Help. We Assist. We Support. We Empower."],
 };
+
+/** The Carer's Corner (/carers-corner): articles and conversations for carers and health professionals. */
+export const CARERS_CORNER = {
+  title: "The Carer's Corner",
+  tagline: "Real conversations. Professional insights. Compassionate care.",
+  intro: "A space for nurses, healthcare professionals, carers, families and everyone passionate about wellbeing and quality care.",
+  /** Journal category whose articles appear here. */
+  category: "carers-corner",
+};

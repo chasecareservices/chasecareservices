@@ -93,6 +93,7 @@ export const PAGE_BANNERS: Record<string, SiteImage> = {
   academy: { src: "/images/pexels/academy-classroom.jpg", alt: "", focus: "50% 40%" },
   about: { src: "/images/pexels/team-meeting.jpg", alt: "", focus: "50% 35%" },
   journal: { src: "/images/pexels/writing-at-desk.jpg", alt: "", focus: "60% 40%" },
+  "carers-corner": { src: "/images/pexels/nurses-in-uniform.jpg", alt: "", focus: "50% 30%" },
   shop: { src: null, alt: "" },
   contact: { src: "/images/pexels/office-headset-desk.jpg", alt: "", focus: "45% 30%" },
   "register/client": { src: "/images/home/home-diaspora.jpg", alt: "", focus: "50% 30%" },
