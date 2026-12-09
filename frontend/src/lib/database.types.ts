@@ -2291,6 +2291,115 @@ export type Database = {
           },
         ];
       };
+      flyer_sends: {
+        Row: {
+          channel: string;
+          flyer_id: string;
+          id: string;
+          recipients: number;
+          sent_at: string;
+          sent_by: string | null;
+          to_email: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: string;
+          flyer_id: string;
+          id?: string;
+          recipients: number;
+          sent_at?: string;
+          sent_by?: string | null;
+          to_email?: string | null;
+        };
+        Update: {
+          channel?: string;
+          flyer_id?: string;
+          id?: string;
+          recipients?: number;
+          sent_at?: string;
+          sent_by?: string | null;
+          to_email?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flyer_sends_flyer_id_fkey";
+            columns: ["flyer_id"];
+            isOneToOne: false;
+            referencedRelation: "flyers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "flyer_sends_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      flyers: {
+        Row: {
+          call_to_action: string;
+          created_at: string;
+          headline: string;
+          id: string;
+          is_published: boolean;
+          link_path: string;
+          name: string;
+          photo_path: string | null;
+          points: string[];
+          slug: string;
+          sort_order: number;
+          subheading: string | null;
+          theme: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          call_to_action?: string;
+          created_at?: string;
+          headline: string;
+          id?: string;
+          is_published?: boolean;
+          link_path?: string;
+          name: string;
+          photo_path?: string | null;
+          points?: string[];
+          slug: string;
+          sort_order?: number;
+          subheading?: string | null;
+          theme?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          call_to_action?: string;
+          created_at?: string;
+          headline?: string;
+          id?: string;
+          is_published?: boolean;
+          link_path?: string;
+          name?: string;
+          photo_path?: string | null;
+          points?: string[];
+          slug?: string;
+          sort_order?: number;
+          subheading?: string | null;
+          theme?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "flyers_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       job_openings: {
         Row: {
           closing_date: string | null;
@@ -3582,6 +3691,76 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "services_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      site_popups: {
+        Row: {
+          body: string | null;
+          button_href: string | null;
+          button_label: string | null;
+          created_at: string;
+          delay_seconds: number;
+          ends_on: string | null;
+          flyer_id: string | null;
+          id: string;
+          is_active: boolean;
+          pages: string;
+          starts_on: string;
+          title: string;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          button_href?: string | null;
+          button_label?: string | null;
+          created_at?: string;
+          delay_seconds?: number;
+          ends_on?: string | null;
+          flyer_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          pages?: string;
+          starts_on?: string;
+          title: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          body?: string | null;
+          button_href?: string | null;
+          button_label?: string | null;
+          created_at?: string;
+          delay_seconds?: number;
+          ends_on?: string | null;
+          flyer_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          pages?: string;
+          starts_on?: string;
+          title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "site_popups_flyer_id_fkey";
+            columns: ["flyer_id"];
+            isOneToOne: false;
+            referencedRelation: "flyers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "site_popups_updated_by_fkey";
             columns: ["updated_by"];
             isOneToOne: false;
             referencedRelation: "profiles";

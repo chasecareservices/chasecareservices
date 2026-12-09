@@ -1,9 +1,8 @@
 import "server-only";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import { METHODS, formatMoney, shortDate } from "@/lib/billing";
 import { pdfSafe } from "@/lib/learn/certificate-pdf";
+import { publicAsset } from "@/lib/public-asset";
 
 export type ReceiptData = {
   receipt_number: string;
@@ -24,11 +23,9 @@ const ORANGE = rgb(0xf8 / 255, 0x9a / 255, 0x00 / 255);
 const GREY = rgb(0.38, 0.36, 0.42);
 const LIGHT = rgb(0.96, 0.94, 0.98);
 
-let logoBytes: Promise<Buffer | null> | null = null;
-const loadLogo = () => (logoBytes ??= readFile(path.join(process.cwd(), "public", "logo-512.png")).catch(() => null));
 
 /** An A4 payment receipt with the organisation's logo and contact details. */
-export async function receiptPdf(r: ReceiptData): Promise<Uint8Array> {
+export async function receiptPdf(r: ReceiptData, origin: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Receipt ${r.receipt_number}`);
   pdf.setAuthor(r.org.name);
@@ -45,7 +42,7 @@ export async function receiptPdf(r: ReceiptData): Promise<Uint8Array> {
 
   // Header: logo, organisation and contact details
   page.drawRectangle({ x: 0, y: H - 8, width: W, height: 8, color: ORANGE });
-  const logo = await loadLogo();
+  const logo = await publicAsset("/logo-512.png", origin);
   let textX = M;
   if (logo) {
     const img = await pdf.embedPng(logo);

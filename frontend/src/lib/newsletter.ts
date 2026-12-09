@@ -62,3 +62,42 @@ ${button(a.url, "Read the article")}`,
     headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
+
+export type FlyerForEmail = { headline: string; subheading: string | null; points: string[]; imageUrl: string; pageUrl: string; callToAction: string; phone: string | null };
+
+/**
+ * A flyer by email: to a subscriber (with their unsubscribe link) or to one person the office
+ * chose (with an optional personal note, and no newsletter footer).
+ */
+export function flyerEmail(f: FlyerForEmail, opts: { unsubscribeUrl?: string; note?: string; senderName?: string }) {
+  const note = opts.note?.trim();
+  const html = frame(
+    `${note ? `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;white-space:pre-line">${esc(note)}</p>` : ""}
+<a href="${esc(f.pageUrl)}"><img src="${esc(f.imageUrl)}" alt="${esc(`${f.headline}. ${f.subheading ?? ""}`)}" width="512" style="display:block;width:100%;max-width:512px;height:auto;border-radius:12px;margin:0 0 20px"></a>
+<h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#3b0a5e">${esc(f.headline)}</h1>
+${f.subheading ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.6">${esc(f.subheading)}</p>` : ""}
+${f.points.length ? `<ul style="margin:0;padding-left:20px;font-size:15px;line-height:1.7">${f.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+${button(f.pageUrl, "Find out more")}
+${f.phone ? `<p style="margin:0;font-size:15px">${esc(f.callToAction)}: <strong>${esc(f.phone)}</strong></p>` : ""}`,
+    opts.unsubscribeUrl
+      ? `You get this because you subscribed to news from Chase Care Services. <a href="${esc(opts.unsubscribeUrl)}" style="color:#6b6475">Unsubscribe</a>`
+      : `Sent by ${esc(opts.senderName || "Chase Care Services")} · Chase Care Services, Ghana`,
+  );
+  const text = [
+    note,
+    f.headline,
+    f.subheading,
+    f.points.map((p) => `• ${p}`).join("\n"),
+    `Find out more: ${f.pageUrl}`,
+    f.phone ? `${f.callToAction}: ${f.phone}` : "",
+    opts.unsubscribeUrl ? `—\nYou get this because you subscribed to news from Chase Care Services.\nUnsubscribe: ${opts.unsubscribeUrl}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return {
+    subject: f.headline,
+    html,
+    text,
+    ...(opts.unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${opts.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+  };
+}
