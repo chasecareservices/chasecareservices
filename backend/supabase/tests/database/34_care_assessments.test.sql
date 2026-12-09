@@ -16,7 +16,7 @@ insert into public.user_roles (user_id, role_key) values
 update private.security_settings set require_staff_mfa = true;
 
 -- Starter templates exist for each service.
-select is((select count(*)::int from public.assessment_templates where kind = 'assessment' and service in ('elderly', 'autism', 'disability', 'respite')), 4,
+select is((select count(distinct service)::int from public.assessment_templates where kind = 'assessment' and is_active and service in ('elderly', 'autism', 'disability', 'respite')), 4,
   'there is a starter assessment template for each of the four services');
 select ok((select bool_and(private.valid_form_sections(sections)) from public.assessment_templates), 'the starter templates are well formed');
 
