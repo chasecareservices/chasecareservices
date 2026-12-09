@@ -9,6 +9,40 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agreement_templates: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
       announcements: {
         Row: {
           audience: string;
@@ -46,6 +80,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      assessment_templates: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          sections: NonNullable<Json>;
+          service: string;
+          updated_at: string;
+          updated_by: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          sections?: NonNullable<Json>;
+          service: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          sections?: NonNullable<Json>;
+          service?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -79,6 +156,141 @@ export type Database = {
           table_name?: string;
         };
         Relationships: [];
+      };
+      care_assessments: {
+        Row: {
+          answers: NonNullable<Json>;
+          approved_at: string | null;
+          approved_by: string | null;
+          assessor_id: string | null;
+          client_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          enquiry_id: string | null;
+          family_signature: string | null;
+          family_signer_name: string | null;
+          id: string;
+          nurse_signature: string | null;
+          office_notes: string | null;
+          person_name: string;
+          sections: NonNullable<Json>;
+          service: string;
+          status: string;
+          submitted_at: string | null;
+          submitted_by: string | null;
+          template_id: string | null;
+          template_name: string;
+          template_version: number;
+          updated_at: string;
+          visit_address: string | null;
+          visit_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: NonNullable<Json>;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          assessor_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          enquiry_id?: string | null;
+          family_signature?: string | null;
+          family_signer_name?: string | null;
+          id?: string;
+          nurse_signature?: string | null;
+          office_notes?: string | null;
+          person_name: string;
+          sections: NonNullable<Json>;
+          service: string;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_id?: string | null;
+          template_name: string;
+          template_version?: number;
+          updated_at?: string;
+          visit_address?: string | null;
+          visit_at?: string | null;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          assessor_id?: string | null;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          enquiry_id?: string | null;
+          family_signature?: string | null;
+          family_signer_name?: string | null;
+          id?: string;
+          nurse_signature?: string | null;
+          office_notes?: string | null;
+          person_name?: string;
+          sections?: NonNullable<Json>;
+          service?: string;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_id?: string | null;
+          template_name?: string;
+          template_version?: number;
+          updated_at?: string;
+          visit_address?: string | null;
+          visit_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_assessments_approved_by_fkey";
+            columns: ["approved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_assessor_id_fkey";
+            columns: ["assessor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_enquiry_id_fkey";
+            columns: ["enquiry_id"];
+            isOneToOne: false;
+            referencedRelation: "enquiries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_assessments_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "assessment_templates";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       care_assignments: {
         Row: {
@@ -550,6 +762,55 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      care_plan_templates: {
+        Row: {
+          about_me: string | null;
+          created_at: string;
+          goals: string[];
+          id: string;
+          is_active: boolean;
+          medication_notes: string | null;
+          name: string;
+          review_months: number;
+          risks: string | null;
+          service: string;
+          updated_at: string;
+          updated_by: string | null;
+          visit_tasks: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          about_me?: string | null;
+          created_at?: string;
+          goals?: string[];
+          id?: string;
+          is_active?: boolean;
+          medication_notes?: string | null;
+          name: string;
+          review_months?: number;
+          risks?: string | null;
+          service: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          visit_tasks?: string[];
+        };
+        Update: {
+          about_me?: string | null;
+          created_at?: string;
+          goals?: string[];
+          id?: string;
+          is_active?: boolean;
+          medication_notes?: string | null;
+          name?: string;
+          review_months?: number;
+          risks?: string | null;
+          service?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          visit_tasks?: string[];
+        };
+        Relationships: [];
       };
       care_plans: {
         Row: {
@@ -2864,6 +3125,116 @@ export type Database = {
         };
         Relationships: [];
       };
+      service_agreements: {
+        Row: {
+          body: string;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          family_user_id: string | null;
+          id: string;
+          sent_at: string | null;
+          sent_by: string | null;
+          signature: string | null;
+          signed_at: string | null;
+          signed_by: string | null;
+          signer_name: string | null;
+          status: string;
+          template_id: string | null;
+          template_version: number | null;
+          title: string;
+          updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          family_user_id?: string | null;
+          id?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          signature?: string | null;
+          signed_at?: string | null;
+          signed_by?: string | null;
+          signer_name?: string | null;
+          status?: string;
+          template_id?: string | null;
+          template_version?: number | null;
+          title: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          body?: string;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          family_user_id?: string | null;
+          id?: string;
+          sent_at?: string | null;
+          sent_by?: string | null;
+          signature?: string | null;
+          signed_at?: string | null;
+          signed_by?: string | null;
+          signer_name?: string | null;
+          status?: string;
+          template_id?: string | null;
+          template_version?: number | null;
+          title?: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "service_agreements_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_agreements_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_agreements_family_user_id_fkey";
+            columns: ["family_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_agreements_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_agreements_signed_by_fkey";
+            columns: ["signed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_agreements_template_id_fkey";
+            columns: ["template_id"];
+            isOneToOne: false;
+            referencedRelation: "agreement_templates";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       services: {
         Row: {
           audience: string | null;
@@ -3624,7 +3995,15 @@ export type Database = {
     };
     Functions: {
       acknowledge_policy: { Args: { policy: string }; Returns: number };
+      agreements_awaiting_signature: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       apply_retention: { Args: Record<PropertyKey, never>; Returns: Json };
+      assessments_to_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       cancel_event_registration: {
         Args: { registration_token: string };
         Returns: string;
@@ -3888,6 +4267,17 @@ export type Database = {
         }[];
       };
       missed_visit_count: { Args: Record<PropertyKey, never>; Returns: number };
+      my_assessments: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          person_name: string;
+          status: string;
+          template_name: string;
+          visit_address: string;
+          visit_at: string;
+        }[];
+      };
       my_course_links: {
         Args: { course: string };
         Returns: {
@@ -3993,6 +4383,10 @@ export type Database = {
         Args: { from_date: string; to_date: string };
         Returns: Json;
       };
+      save_assessment_answers: {
+        Args: { answers: Json; assessment: string };
+        Returns: string;
+      };
       search_site: {
         Args: { max_results?: number; query: string };
         Returns: {
@@ -4017,9 +4411,22 @@ export type Database = {
         Args: { idle_minutes: number; retention_months: number };
         Returns: undefined;
       };
+      sign_service_agreement: {
+        Args: { agreement: string; signature: string; signer_name: string };
+        Returns: string;
+      };
       staff_mfa_required: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      submit_assessment: {
+        Args: {
+          assessment: string;
+          family_signature?: string;
+          family_signer_name?: string;
+          nurse_signature: string;
+        };
+        Returns: string;
       };
       submit_enquiry: {
         Args: {

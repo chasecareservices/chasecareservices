@@ -1,8 +1,10 @@
 import "server-only";
 import { headers } from "next/headers";
-import { careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
+import { agreementSentEmail, agreementSignedAlert, assessmentAlert, careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
 import { kindLabel } from "@/lib/incidents";
 import { sendEmail } from "@/lib/email/send";
+import { sendPush } from "@/lib/push";
+import { agreementSentMessage } from "@/lib/push-messages";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
 /** Topics in notification_recipients. */
@@ -131,4 +133,48 @@ export async function notifyWellbeingReply(requestId: string) {
   if (!email) return;
   const firstName = (profile?.full_name ?? "").replace(/\s*\(.*\)$/, "").split(/\s+/)[0] || "there";
   await sendEmail({ to: [email], ...wellbeingReplyAlert({ id: r.id, reference: r.reference, first_name: firstName }, await siteUrl()) });
+}
+
+/** Emails the care managers when a nurse submits an assessment. */
+export async function notifyAssessmentSubmitted(id: string) {
+  const admin = createSecretClient();
+  if (!admin) return;
+  const { data: a } = await admin
+    .from("care_assessments")
+    .select("id, person_name, template_name, submitted_at, status, nurse:profiles!care_assessments_assessor_id_fkey(full_name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!a || a.status !== "submitted" || !a.submitted_at) return;
+  const to = await recipients(admin, [ALERT_TOPICS.careConcerns]);
+  const nurse = (a.nurse as { full_name: string | null } | null)?.full_name ?? "The nurse";
+  await sendEmail({ to, ...assessmentAlert({ ...a, submitted_at: a.submitted_at, nurse_name: nurse }, await siteUrl()) });
+}
+
+/** Emails and notifies the family member that an agreement is ready to sign. */
+export async function notifyAgreementSent(id: string) {
+  const admin = createSecretClient();
+  if (!admin) return;
+  const { data: a } = await admin.from("service_agreements").select("id, title, status, family_user_id, client:care_clients(full_name, preferred_name)").eq("id", id).maybeSingle();
+  if (!a || a.status !== "sent" || !a.family_user_id) return;
+  const client = a.client as { full_name: string; preferred_name: string | null } | null;
+  const [{ data: user }, { data: profile }] = await Promise.all([
+    admin.auth.admin.getUserById(a.family_user_id),
+    admin.from("profiles").select("full_name").eq("id", a.family_user_id).maybeSingle(),
+  ]);
+  const email = user?.user?.email;
+  const firstName = (profile?.full_name ?? "").split(/\s+/)[0] || "there";
+  if (email) {
+    await sendEmail({ to: [email], ...agreementSentEmail({ id: a.id, first_name: firstName, client_name: client?.preferred_name || client?.full_name || "your family member", title: a.title }, await siteUrl()) });
+  }
+  await sendPush([a.family_user_id], "family", agreementSentMessage(a.id));
+}
+
+/** Emails the care managers when a family member signs. */
+export async function notifyAgreementSigned(id: string) {
+  const admin = createSecretClient();
+  if (!admin) return;
+  const { data: a } = await admin.from("service_agreements").select("id, title, status, signer_name, client:care_clients(full_name)").eq("id", id).maybeSingle();
+  if (!a || a.status !== "signed") return;
+  const to = await recipients(admin, [ALERT_TOPICS.careConcerns]);
+  await sendEmail({ to, ...agreementSignedAlert({ id: a.id, title: a.title, signer_name: a.signer_name ?? "", client_name: (a.client as { full_name: string } | null)?.full_name ?? "" }, await siteUrl()) });
 }

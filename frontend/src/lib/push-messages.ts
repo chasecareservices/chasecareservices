@@ -45,3 +45,24 @@ export function documentsMessage(count: number, anyExpired: boolean): PushMessag
     tag: "documents",
   };
 }
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
+
+export function assessmentBookedMessage(visitAt: string | null): PushMessage {
+  return {
+    title: "New assessment visit",
+    body: visitAt ? `${when(visitAt)}. Open the app for the details.` : "Open the app for the details.",
+    url: "/portal/assessments",
+    tag: "assessments",
+  };
+}
+
+export function assessmentReturnedMessage(): PushMessage {
+  return { title: "Assessment sent back", body: "The office has asked for changes to an assessment. Open the app to see their note.", url: "/portal/assessments", tag: "assessments" };
+}
+
+/** A service agreement is waiting for the family to read and sign. */
+export function agreementSentMessage(id: string): PushMessage {
+  return { title: "Your care agreement is ready", body: "Please read and sign it in the family app.", url: `/family/agreements/${id}`, tag: "agreement" };
+}

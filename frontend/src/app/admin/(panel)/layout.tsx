@@ -39,6 +39,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     locationRequests = Number(data ?? 0);
   }
 
+  let assessmentsToReview = 0;
+  if (staff.can("clients.view") || staff.can("care_ops.view")) {
+    const { data } = await staff.supabase.rpc("assessments_to_review");
+    assessmentsToReview = Number(data ?? 0);
+  }
+
   let newApplications = 0;
   if (staff.can("workforce.view")) {
     const { data } = await staff.supabase.rpc("recruitment_new_applications");
@@ -84,7 +90,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...(staff.can("care_ops.view") ? [{ label: "Find a care worker", href: "/admin/matching" }] : []),
         ...(staff.can("care_ops.view") ? [{ label: "Availability", href: "/admin/availability" }] : []),
         ...(staff.can("care_ops.view") ? [{ label: "Incidents", href: "/admin/incidents", badge: openIncidents }] : []),
+        ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Assessments", href: "/admin/assessments", badge: assessmentsToReview }] : []),
         ...(staff.can("clients.view") ? [{ label: "Clients", href: "/admin/clients", badge: locationRequests }] : []),
+        ...(staff.can("clients.view") ? [{ label: "Agreements", href: "/admin/agreements" }] : []),
         ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Care workers", href: "/admin/care-workers" }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Recruitment", href: "/admin/recruitment", badge: newApplications }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Job vacancies", href: "/admin/content/jobs" }] : []),
@@ -146,9 +154,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   ].filter((g) => g.items.length);
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[16rem_1fr]">
+    <div className="lg:grid lg:min-h-screen lg:grid-cols-[16rem_1fr] print:block">
       <IdleSignOut minutes={idleMinutes} />
-      <aside className="relative flex items-center justify-between gap-4 bg-brand-900 px-4 py-3 text-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto lg:px-5 lg:py-6">
+      <aside className="relative flex print:hidden items-center justify-between gap-4 bg-brand-900 px-4 py-3 text-white lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto lg:px-5 lg:py-6">
         <Link href="/admin" className="flex items-center gap-2.5">
           <LogoMark inverted className="h-9 w-auto" />
           <span>
@@ -164,7 +172,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       </aside>
 
       <div className="min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-8">
+        <header className="flex flex-wrap items-center justify-between gap-3 print:hidden border-b border-gray-200 bg-white px-4 py-3 sm:px-8">
           <p className="text-sm text-muted">
             Signed in as <strong className="text-brand-900">{staff.displayName}</strong>
           </p>
@@ -179,7 +187,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             </form>
           </div>
         </header>
-        <main id="main" className="px-4 py-8 sm:px-8">
+        <main id="main" className="px-4 py-8 sm:px-8 print:p-0">
           {children}
         </main>
       </div>

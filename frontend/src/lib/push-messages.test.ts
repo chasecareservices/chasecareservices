@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { documentMessage, familyUpdateMessage, visitCancelledMessage, visitsBookedMessage } from "./push-messages";
+import { agreementSentMessage } from "./push-messages";
 
 describe("notification wording", () => {
   it("describes booked visits", () => {
@@ -21,5 +22,27 @@ describe("notification wording", () => {
     const gone = documentMessage("police check", "2026-11-20", "2026-11-29");
     expect(gone.title).toBe("Document expired");
     expect(gone.body).toBe("Your police check expired on Fri 20 Nov. Please send the new details.");
+  });
+});
+
+describe("assessment messages", () => {
+  it("give the visit time but nothing about the person", async () => {
+    const { assessmentBookedMessage, assessmentReturnedMessage } = await import("@/lib/push-messages");
+    expect(assessmentBookedMessage("2026-12-10T10:30:00Z")).toEqual({
+      title: "New assessment visit",
+      body: "Thu 10 Dec, 10:30. Open the app for the details.",
+      url: "/portal/assessments",
+      tag: "assessments",
+    });
+    expect(assessmentBookedMessage(null).body).toBe("Open the app for the details.");
+    expect(assessmentReturnedMessage().url).toBe("/portal/assessments");
+  });
+});
+
+describe("agreementSentMessage", () => {
+  it("links to the agreement and says nothing private", () => {
+    const m = agreementSentMessage("abc");
+    expect(m.url).toBe("/family/agreements/abc");
+    expect(m.body).not.toMatch(/GHS|£|\$/);
   });
 });

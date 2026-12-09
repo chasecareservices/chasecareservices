@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AGREEMENT_STATUS, type AgreementStatus } from "@/lib/agreements";
+import { ASSESSMENT_STATUS, type AssessmentStatus } from "@/lib/assessments";
 import { notFound } from "next/navigation";
 import { decideLocationRequest, inviteFamily, saveAssignments, saveCarePlan, saveClient, setFamilyAccess } from "../actions";
 import { saveClientNeeds } from "../../care-workers/actions";
@@ -45,6 +47,10 @@ export default async function CareClientPage({ params, searchParams }: { params:
   const planChangedAt = carePlanChangedAt(plan?.updated_at, planDocs ?? []);
   const assigned = new Set((team ?? []).map((t) => t.worker_id));
   const canEdit = staff.can("clients.edit");
+  const [{ data: assessments }, { data: agreements }] = await Promise.all([
+    staff.supabase.from("care_assessments").select("id, template_name, status, visit_at, approved_at").eq("client_id", id).order("created_at", { ascending: false }),
+    staff.supabase.from("service_agreements").select("id, title, status, sent_at, signed_at, signer_name").eq("client_id", id).order("created_at", { ascending: false }),
+  ]);
 
   return (
     <>
@@ -53,6 +59,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
       {saved === "location-rejected" && <Notice>Location change rejected. The record is unchanged.</Notice>}
       {saved === "needs" && <Notice>Matching needs saved. They&apos;re used when you find a care worker for this client.</Notice>}
       {saved === "from-enquiry" && <Notice>Client record created from the care request. Next: write the care plan and choose the care team.</Notice>}
+      {saved === "plan-started" && <Notice>Care plan started from the assessment. Read it through and change anything needed, then save it. The care team sees it in their app.</Notice>}
       {saved === "plan" && <Notice>Care plan saved. The care team sees it in their app straight away and is asked to read it again.</Notice>}
       {saved === "team" && <Notice>Care team saved. Assigned care workers can now see this client in their portal.</Notice>}
       {saved && ACCESS_MESSAGES[saved] && <Notice>{ACCESS_MESSAGES[saved]}</Notice>}
@@ -64,7 +71,17 @@ export default async function CareClientPage({ params, searchParams }: { params:
         ← Clients
       </Link>
       <div className="mt-3">
-        <PageHeader title={client.full_name} intro={client.area ?? undefined} />
+        <PageHeader
+          title={client.full_name}
+          intro={client.area ?? undefined}
+          actions={
+            staff.can("clients.edit") ? (
+              <Link href={`/admin/assessments/new?client=${client.id}`} className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
+                Book a reassessment
+              </Link>
+            ) : undefined
+          }
+        />
       </div>
 
       <nav aria-label="On this page" className="mb-6 flex flex-wrap gap-2 text-sm">
@@ -73,6 +90,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
           ["#documents", "Documents"],
           ["#details", "Details & address"],
           ["#family", "Family access"],
+          ["#onboarding", "Assessments & agreement"],
           [`/admin/care-schedule`, "Visit schedule"],
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-full bg-white px-4 py-2 font-semibold text-brand-800 ring-1 ring-gray-200 hover:bg-brand-50">
@@ -80,6 +98,59 @@ export default async function CareClientPage({ params, searchParams }: { params:
           </a>
         ))}
       </nav>
+
+      <section id="onboarding" className="mb-6 scroll-mt-24">
+        <Card title="Assessments and service agreement">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="mb-2 font-semibold text-brand-900">Assessments</h3>
+              {assessments?.length ? (
+                <ul className="space-y-1 text-sm">
+                  {assessments.map((x) => (
+                    <li key={x.id}>
+                      <Link href={`/admin/assessments/${x.id}`} className="font-semibold text-brand-700 underline">
+                        {x.template_name}
+                      </Link>{" "}
+                      · {ASSESSMENT_STATUS[x.status as AssessmentStatus] ?? x.status}
+                      {x.approved_at ? ` ${formatDateTime(x.approved_at)}` : x.visit_at ? ` · visit ${formatDateTime(x.visit_at)}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">No assessment yet.</p>
+              )}
+              {canEdit && (
+                <Link href={`/admin/assessments/new?client=${client.id}`} className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-brand-700 underline">
+                  Book {assessments?.length ? "a reassessment" : "an assessment"}
+                </Link>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 font-semibold text-brand-900">Service agreement</h3>
+              {agreements?.length ? (
+                <ul className="space-y-1 text-sm">
+                  {agreements.map((x) => (
+                    <li key={x.id}>
+                      <Link href={`/admin/agreements/${x.id}`} className="font-semibold text-brand-700 underline">
+                        {x.title}
+                      </Link>{" "}
+                      · {AGREEMENT_STATUS[x.status as AgreementStatus] ?? x.status}
+                      {x.signed_at ? ` ${formatDateTime(x.signed_at)} by ${x.signer_name}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">No agreement yet.</p>
+              )}
+              {canEdit && (
+                <Link href={`/admin/agreements/new?client=${client.id}`} className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-brand-700 underline">
+                  Create {agreements?.some((x) => x.status === "signed") ? "a new" : "the"} agreement
+                </Link>
+              )}
+            </div>
+          </div>
+        </Card>
+      </section>
 
       <section id="care-plan" className="mb-6 scroll-mt-24">
         <Card title="Care plan">

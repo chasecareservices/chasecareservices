@@ -59,6 +59,9 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
     family.supabase.rpc("family_visit_reports", { client: person.id, max_rows: 10 }),
     family.supabase.from("care_plans").select("about_me, goals, visit_tasks, review_date").eq("client_id", person.id).maybeSingle(),
   ]);
+  const { data: agreements } = await family.supabase.from("service_agreements").select("id, title, status, signed_at").eq("client_id", person.id).order("created_at", { ascending: false });
+  const toSign = (agreements ?? []).filter((a) => a.status === "sent");
+  const signed = (agreements ?? []).filter((a) => a.status === "signed");
 
   return (
     <div className="space-y-8">
@@ -71,6 +74,23 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
         <p className="mt-1 text-muted">
           How {name}&apos;s care is going{person.relationship ? ` · you are ${name}'s ${person.relationship.toLowerCase()}` : ""}.
         </p>
+        {toSign.map((a) => (
+          <div key={a.id} role="note" className="mt-4 rounded-2xl bg-accent-50 p-4 text-ink ring-2 ring-accent-400">
+            <p className="font-semibold">Please read and sign: {a.title}</p>
+            <Link href={`/family/agreements/${a.id}`} className="mt-2 inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+              Read and sign
+            </Link>
+          </div>
+        ))}
+        {signed.length > 0 && (
+          <p className="mt-3 text-sm">
+            {signed.map((a) => (
+              <Link key={a.id} href={`/family/agreements/${a.id}`} className="mr-3 font-semibold text-brand-700 underline">
+                Your signed agreement: {a.title}
+              </Link>
+            ))}
+          </p>
+        )}
         {people.length > 1 && (
           <nav aria-label="Family members" className="mt-4 flex flex-wrap gap-2">
             {people.map((p) => (

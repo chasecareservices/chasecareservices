@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ASSESSMENT_STATUS, type AssessmentStatus } from "@/lib/assessments";
 import { PendingButton } from "@/components/feedback/PendingButton";
 import { notFound } from "next/navigation";
 import { addFromEnquiry } from "../../recruitment/actions";
@@ -49,6 +50,10 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
   const { data: existingClient } = isCareRequest
     ? await staff.supabase.from("care_clients").select("id, full_name").eq("source_enquiry_id", e.id).maybeSingle()
     : { data: null };
+  const { data: assessments } =
+    isCareRequest && staff.can("clients.view")
+      ? await staff.supabase.from("care_assessments").select("id, status, visit_at, template_name").eq("enquiry_id", e.id).order("created_at", { ascending: false })
+      : { data: null };
   const isApplication = e.enquiry_type === "worker_application";
   const { data: applicant } = isApplication
     ? await staff.supabase.from("recruitment_applicants").select("id, stage").eq("enquiry_id", e.id).maybeSingle()
@@ -226,6 +231,31 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
             </Card>
           )}
 
+          {isCareRequest && staff.can("clients.view") && (
+            <Card title="Assessment visit">
+              {assessments?.length ? (
+                <ul className="mb-3 space-y-2 text-sm">
+                  {assessments.map((a) => (
+                    <li key={a.id}>
+                      <Link href={`/admin/assessments/${a.id}`} className="font-semibold text-brand-700 underline">
+                        {a.template_name}
+                      </Link>{" "}
+                      · {ASSESSMENT_STATUS[a.status as AssessmentStatus] ?? a.status}
+                      {a.visit_at ? ` · ${formatDateTime(a.visit_at)}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-3 text-sm text-muted">Book a nurse to visit and assess the person at home before you agree the care.</p>
+              )}
+              {staff.can("clients.edit") && (
+                <Link href={`/admin/assessments/new?enquiry=${e.id}`} className="inline-flex min-h-10 items-center rounded-full bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+                  Book assessment visit
+                </Link>
+              )}
+            </Card>
+          )}
+
           {isApplication && applicant && (
             <Card title="Recruitment">
               <p className="text-sm">
@@ -245,6 +275,7 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
             </Card>
           )}
           {canConvert && (
+            <div id="create-client" className="scroll-mt-6">
             <Card title="Create client record">
               <p className="mb-3 text-sm text-muted">
                 When you&apos;ve agreed to provide care, turn this request into a client. Check the details below; you can change them later.
@@ -312,6 +343,7 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                 </div>
               </ActionForm>
             </Card>
+            </div>
           )}
 
           {canEdit && (
