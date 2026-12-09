@@ -79,6 +79,8 @@ export async function createClientFromEnquiry(formData: FormData): Promise<{ err
   await Promise.all([
     staff.supabase.from("enquiries").update({ status: "converted" }).eq("id", enquiryId),
     staff.supabase.from("enquiry_notes").insert({ enquiry_id: enquiryId, body: `Client record created: ${fullName}.`, author_id: staff.user.id }),
+    // Assessments done for this request now belong to the client.
+    staff.supabase.from("care_assessments").update({ client_id: client.id }).eq("enquiry_id", enquiryId).is("client_id", null),
   ]);
   revalidatePath("/admin", "layout");
   redirect(`/admin/care-clients/${client.id}?saved=from-enquiry`);

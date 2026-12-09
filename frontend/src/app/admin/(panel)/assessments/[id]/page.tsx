@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { rebookAssessment, reviewAssessment, saveOfficeAnswers } from "../actions";
+import { linkAssessmentClient, rebookAssessment, reviewAssessment, saveOfficeAnswers, startCarePlan } from "../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { AssessmentForm } from "@/components/assessments/AssessmentForm";
 import { AssessmentStatusBadge } from "@/components/assessments/AssessmentStatusBadge";
@@ -17,6 +17,7 @@ const SAVED: Record<string, string> = {
   approve: "Assessment approved.",
   return: "Sent back to the nurse with your note.",
   cancel: "Assessment cancelled.",
+  linked: "Linked to the client record.",
 };
 
 const ghanaParts = (iso: string | null) => (iso ? { date: iso.slice(0, 10), time: iso.slice(11, 16) } : { date: "", time: "10:00" });
@@ -43,6 +44,21 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   const enquiry = a.enquiry as unknown as { id: string; full_name: string } | null;
   const client = a.client as unknown as { id: string; full_name: string } | null;
   const visit = ghanaParts(a.visit_at);
+
+  // After approval: client record, care plan, family login, agreement.
+  const approved = a.status === "approved" && canEdit;
+  const [{ data: enquiryClient }, { data: planTemplates }, { data: plan }, { data: familyLinks }, { data: agreements }, { data: clientChoices }] = approved
+    ? await Promise.all([
+        enquiry && !client ? staff.supabase.from("care_clients").select("id, full_name").eq("source_enquiry_id", enquiry.id).maybeSingle() : Promise.resolve({ data: null }),
+        staff.supabase.from("care_plan_templates").select("id, name, service").eq("is_active", true).order("name"),
+        client ? staff.supabase.from("care_plans").select("client_id, updated_at").eq("client_id", client.id).maybeSingle() : Promise.resolve({ data: null }),
+        client ? staff.supabase.from("care_family_links").select("id").eq("client_id", client.id).eq("is_active", true) : Promise.resolve({ data: null }),
+        client ? staff.supabase.from("service_agreements").select("id, status").eq("client_id", client.id).neq("status", "void") : Promise.resolve({ data: null }),
+        !client && !enquiry ? staff.supabase.from("care_clients").select("id, full_name").eq("is_active", true).order("full_name") : Promise.resolve({ data: null }),
+      ])
+    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
+  const signedAgreement = (agreements ?? []).find((x) => x.status === "signed");
+  const openAgreement = (agreements ?? []).find((x) => x.status !== "signed");
 
   return (
     <>
@@ -178,6 +194,99 @@ export default async function AssessmentPage({ params, searchParams }: { params:
                   </figure>
                 )}
               </div>
+            </Card>
+          )}
+
+          {approved && (
+            <Card title="Next steps">
+              <ol className="space-y-5 text-sm">
+                <li>
+                  <p className="font-semibold text-brand-900">{client ? "✓ " : "1. "}Client record</p>
+                  {client ? (
+                    <Link href={`/admin/care-clients/${client.id}`} className="text-brand-700 underline">
+                      {client.full_name}
+                    </Link>
+                  ) : enquiryClient ? (
+                    <ActionForm action={linkAssessmentClient} submitLabel={`Link to ${enquiryClient.full_name}`} inline>
+                      <input type="hidden" name="id" value={a.id} />
+                      <input type="hidden" name="client_id" value={enquiryClient.id} />
+                    </ActionForm>
+                  ) : enquiry ? (
+                    <p className="text-muted">
+                      When you agree to provide care,{" "}
+                      <Link href={`/admin/enquiries/${enquiry.id}#create-client`} className="font-semibold text-brand-700 underline">
+                        create the client from the request
+                      </Link>
+                      . This assessment is then linked automatically.
+                    </p>
+                  ) : (
+                    <ActionForm action={linkAssessmentClient} submitLabel="Link" inline>
+                      <input type="hidden" name="id" value={a.id} />
+                      <select name="client_id" aria-label="Client" className={adminInput}>
+                        {(clientChoices ?? []).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.full_name}
+                          </option>
+                        ))}
+                      </select>
+                    </ActionForm>
+                  )}
+                </li>
+                <li>
+                  <p className="font-semibold text-brand-900">{plan ? "✓ " : "2. "}Care plan</p>
+                  {!client ? (
+                    <p className="text-muted">After the client record.</p>
+                  ) : (
+                    <ActionForm action={startCarePlan} submitLabel={plan ? "Write it again from this assessment" : "Start the care plan"} inline>
+                      <input type="hidden" name="id" value={a.id} />
+                      {plan && <p className="mb-2 text-muted">A care plan exists (changed {formatDateTime(plan.updated_at)}).</p>}
+                      <label className="block font-medium text-brand-900">
+                        Care plan template
+                        <select name="template_id" defaultValue={(planTemplates ?? []).find((t) => t.service === a.service)?.id} className={adminInput}>
+                          {(planTemplates ?? []).map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {plan && (
+                        <label className="mt-2 flex items-center gap-2">
+                          <input type="checkbox" name="replace" className="h-4 w-4" /> Replace the current care plan
+                        </label>
+                      )}
+                    </ActionForm>
+                  )}
+                </li>
+                <li>
+                  <p className="font-semibold text-brand-900">{familyLinks?.length ? "✓ " : "3. "}Family portal login</p>
+                  {client ? (
+                    <Link href={`/admin/care-clients/${client.id}#family`} className="text-brand-700 underline">
+                      {familyLinks?.length ? `${familyLinks.length} family member${familyLinks.length === 1 ? "" : "s"} with access` : "Invite the family member who pays"}
+                    </Link>
+                  ) : (
+                    <p className="text-muted">After the client record.</p>
+                  )}
+                </li>
+                <li>
+                  <p className="font-semibold text-brand-900">{signedAgreement ? "✓ " : "4. "}Service agreement</p>
+                  {!client ? (
+                    <p className="text-muted">After the client record.</p>
+                  ) : signedAgreement ? (
+                    <Link href={`/admin/agreements/${signedAgreement.id}`} className="text-brand-700 underline">
+                      Signed agreement
+                    </Link>
+                  ) : openAgreement ? (
+                    <Link href={`/admin/agreements/${openAgreement.id}`} className="text-brand-700 underline">
+                      {openAgreement.status === "sent" ? "Waiting for the family to sign" : "Draft: check and send"}
+                    </Link>
+                  ) : (
+                    <Link href={`/admin/agreements/new?client=${client.id}`} className="text-brand-700 underline">
+                      Create the agreement
+                    </Link>
+                  )}
+                </li>
+              </ol>
             </Card>
           )}
 

@@ -275,6 +275,7 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
             </Card>
           )}
           {canConvert && (
+            <div id="create-client" className="scroll-mt-6">
             <Card title="Create client record">
               <p className="mb-3 text-sm text-muted">
                 When you&apos;ve agreed to provide care, turn this request into a client. Check the details below; you can change them later.
@@ -342,6 +343,7 @@ export default async function EnquiryPage({ params, searchParams }: Props) {
                 </div>
               </ActionForm>
             </Card>
+            </div>
           )}
 
           {canEdit && (

@@ -16,7 +16,18 @@ export const QUESTION_TYPES = {
 } as const;
 export type QuestionType = keyof typeof QUESTION_TYPES;
 
-export type Question = { id: string; label: string; type: QuestionType; options?: string[]; required?: boolean; help?: string };
+/** Care plan parts an answer can be copied into. */
+export const PLAN_FIELDS = {
+  about_me: "About me",
+  goals: "Goals",
+  visit_tasks: "Each visit (tasks)",
+  risks: "Risks and how to manage them",
+  medication_notes: "Medication",
+} as const;
+export type PlanField = keyof typeof PLAN_FIELDS;
+export const isPlanField = (v: unknown): v is PlanField => typeof v === "string" && v in PLAN_FIELDS;
+
+export type Question = { id: string; label: string; type: QuestionType; options?: string[]; required?: boolean; help?: string; plan?: PlanField };
 export type Section = { id: string; title: string; questions: Question[] };
 export type Answer = string | string[];
 export type Answers = Record<string, Answer>;
@@ -92,6 +103,7 @@ export function validateSections(input: unknown): { sections: Section[] } | { er
       }
       if (q.required) clean.required = true;
       if (help) clean.help = help;
+      if (isPlanField(q.plan)) clean.plan = q.plan;
       questions.push(clean);
     }
     sections.push({ id: sid, title, questions });

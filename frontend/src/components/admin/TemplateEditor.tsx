@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { adminInput } from "@/components/admin/ui";
-import { QUESTION_TYPES, newId, type Question, type QuestionType, type Section } from "@/lib/assessments";
+import { QUESTION_TYPES, newId, type Question, type QuestionType, type Section, PLAN_FIELDS, isPlanField } from "@/lib/assessments";
 
 const small = "rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-40";
 const danger = "rounded-lg border border-red-200 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50";
@@ -104,6 +104,21 @@ export function TemplateEditor({ initial }: { initial: Section[] }) {
                       />
                     </label>
                   )}
+                  <label className="text-sm font-medium text-brand-900 md:col-span-2">
+                    Copy the answer into the care plan
+                    <select
+                      value={q.plan ?? ""}
+                      onChange={(e) => updateQuestion(si, qi, { plan: isPlanField(e.target.value) ? e.target.value : undefined })}
+                      className={adminInput}
+                    >
+                      <option value="">No</option>
+                      {Object.entries(PLAN_FIELDS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          Yes: {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <label className="text-sm font-medium text-brand-900 md:col-span-2">
                     Hint for the nurse (optional)
                     <input value={q.help ?? ""} onChange={(e) => updateQuestion(si, qi, { help: e.target.value })} maxLength={300} className={adminInput} />

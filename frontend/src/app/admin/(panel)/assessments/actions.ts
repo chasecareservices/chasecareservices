@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
 import { cleanAnswers, isService, missingRequired, toSections, validateSections, type Section } from "@/lib/assessments";
+import { buildCarePlan } from "@/lib/care-plan-builder";
 import { sendPush } from "@/lib/push";
 import { assessmentBookedMessage, assessmentReturnedMessage } from "@/lib/push-messages";
 
@@ -204,4 +205,111 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/assessments/${id}?saved=rebooked`);
+}
+
+// ---------- Care plan templates ----------
+
+const listLines = (f: FormData, k: string, max: number) =>
+  String(f.get(k) ?? "")
+    .split("\n")
+    .map((l) => l.replace(/^[-*•]\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, max);
+
+export async function createCarePlanTemplate(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const name = str(formData, "name", 120);
+  const service = String(formData.get("service") ?? "");
+  if (name.length < 2) return { error: "Give the care plan template a name." };
+  if (!isService(service)) return { error: "Choose the service." };
+  const copyFrom = String(formData.get("copy_from") ?? "");
+  let base = {};
+  if (UUID.test(copyFrom)) {
+    const { data } = await staff.supabase.from("care_plan_templates").select("about_me, goals, visit_tasks, risks, medication_notes, review_months").eq("id", copyFrom).maybeSingle();
+    if (data) base = data;
+  }
+  const { data, error } = await staff.supabase
+    .from("care_plan_templates")
+    .insert({ ...base, name, service, updated_by: staff.user.id })
+    .select("id")
+    .single();
+  if (error?.code === "23505") return { error: "There is already a care plan template with this name." };
+  if (error || !data) return { error: "The template could not be created. Please try again." };
+  revalidatePath("/admin/assessments/care-plans");
+  redirect(`/admin/assessments/care-plans/${data.id}?saved=new`);
+}
+
+export async function saveCarePlanTemplate(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "This template could not be found." };
+  const name = str(formData, "name", 120);
+  const service = String(formData.get("service") ?? "");
+  if (name.length < 2) return { error: "Give the care plan template a name." };
+  if (!isService(service)) return { error: "Choose the service." };
+  const goals = listLines(formData, "goals", 15);
+  const tasks = listLines(formData, "visit_tasks", 30);
+  const tooLong = [...goals, ...tasks].find((t) => t.length > 200);
+  if (tooLong) return { error: `Please shorten “${tooLong.slice(0, 40)}…” to 200 characters or fewer.` };
+  const months = Number(formData.get("review_months"));
+  if (!Number.isInteger(months) || months < 1 || months > 24) return { error: "Choose how often to review the plan (1 to 24 months)." };
+  const { error } = await staff.supabase
+    .from("care_plan_templates")
+    .update({
+      name,
+      service,
+      about_me: str(formData, "about_me", 2000) || null,
+      goals,
+      visit_tasks: tasks,
+      risks: str(formData, "risks", 2000) || null,
+      medication_notes: str(formData, "medication_notes", 2000) || null,
+      review_months: months,
+      is_active: formData.get("is_active") === "on",
+      updated_by: staff.user.id,
+    })
+    .eq("id", id);
+  if (error?.code === "23505") return { error: "There is already a care plan template with this name." };
+  if (error) return { error: "The template could not be saved. Please try again." };
+  revalidatePath("/admin/assessments", "layout");
+  redirect(`/admin/assessments/care-plans/${id}?saved=1`);
+}
+
+// ---------- From an approved assessment to the client ----------
+
+/** Links an approved assessment to an existing client record. */
+export async function linkAssessmentClient(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  const clientId = String(formData.get("client_id") ?? "");
+  if (!UUID.test(clientId)) return { error: "Choose the client." };
+  const { error } = await staff.supabase.from("care_assessments").update({ client_id: clientId }).eq("id", id);
+  if (error) return { error: "The assessment could not be linked. Please try again." };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/assessments/${id}?saved=linked`);
+}
+
+/** Writes the client's care plan from a care plan template and the assessment's answers. */
+export async function startCarePlan(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  const templateId = String(formData.get("template_id") ?? "");
+  if (!UUID.test(templateId)) return { error: "Choose the care plan template." };
+  const [{ data: a }, { data: t }] = await Promise.all([
+    staff.supabase.from("care_assessments").select("id, status, client_id, sections, answers").eq("id", id).maybeSingle(),
+    staff.supabase.from("care_plan_templates").select("about_me, goals, visit_tasks, risks, medication_notes, review_months").eq("id", templateId).maybeSingle(),
+  ]);
+  if (!a || a.status !== "approved") return { error: "Approve the assessment first." };
+  if (!a.client_id) return { error: "Create or link the client record first." };
+  if (!t) return { error: "That care plan template could not be found." };
+  const { data: existing } = await staff.supabase.from("care_plans").select("client_id").eq("client_id", a.client_id).maybeSingle();
+  if (existing && formData.get("replace") !== "on") {
+    return { error: "This client already has a care plan. Tick “Replace the current care plan” to overwrite it." };
+  }
+  const sections = toSections(a.sections);
+  const plan = buildCarePlan(t, sections, cleanAnswers(sections, a.answers), new Date().toISOString().slice(0, 10));
+  const { error } = await staff.supabase.from("care_plans").upsert({ client_id: a.client_id, ...plan, updated_by: staff.user.id });
+  if (error) return { error: "The care plan could not be saved. Please try again." };
+  revalidatePath("/admin", "layout");
+  revalidatePath("/portal", "layout");
+  redirect(`/admin/care-clients/${a.client_id}?saved=plan-started#care-plan`);
 }

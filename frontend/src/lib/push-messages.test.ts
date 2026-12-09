@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { documentMessage, familyUpdateMessage, visitCancelledMessage, visitsBookedMessage } from "./push-messages";
+import { agreementSentMessage } from "./push-messages";
 
 describe("notification wording", () => {
   it("describes booked visits", () => {
@@ -35,5 +36,13 @@ describe("assessment messages", () => {
     });
     expect(assessmentBookedMessage(null).body).toBe("Open the app for the details.");
     expect(assessmentReturnedMessage().url).toBe("/portal/assessments");
+  });
+});
+
+describe("agreementSentMessage", () => {
+  it("links to the agreement and says nothing private", () => {
+    const m = agreementSentMessage("abc");
+    expect(m.url).toBe("/family/agreements/abc");
+    expect(m.body).not.toMatch(/GHS|£|\$/);
   });
 });

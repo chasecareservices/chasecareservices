@@ -23,6 +23,12 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
     .order("visit_at", { ascending: false, nullsFirst: true })
     .limit(300);
   const all = rows ?? [];
+  // Care plans due for review in the next two weeks (or overdue): time to reassess.
+  const soon = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: due } = staff.can("clients.view")
+    ? await staff.supabase.from("care_plans").select("review_date, client:care_clients!inner(id, full_name, is_active)").lte("review_date", soon).eq("client.is_active", true).order("review_date")
+    : { data: null };
   const count = (statuses: readonly string[]) => (statuses.length ? all.filter((r) => statuses.includes(r.status)).length : all.length);
   const view = VIEWS.find((v) => v.key === show) ?? (count(["submitted"]) ? VIEWS[0] : VIEWS[1]);
   const list = view.statuses.length ? all.filter((r) => (view.statuses as readonly string[]).includes(r.status)) : all;
@@ -35,7 +41,10 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
         actions={
           <>
             <Link href="/admin/assessments/templates" className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
-              Templates
+              Assessment forms
+            </Link>
+            <Link href="/admin/assessments/care-plans" className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
+              Care plan templates
             </Link>
             {staff.can("clients.edit") && (
               <Link href="/admin/assessments/new" className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-700">
@@ -45,6 +54,32 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
           </>
         }
       />
+      {due?.length ? (
+        <Card title="Reassessment due" className="mb-6">
+          <ul className="divide-y divide-gray-100 text-sm">
+            {due.map((d) => {
+              const c = d.client as unknown as { id: string; full_name: string };
+              return (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>
+                    <Link href={`/admin/care-clients/${c.id}`} className="font-semibold text-brand-800 underline">
+                      {c.full_name}
+                    </Link>{" "}
+                    <span className={d.review_date! < today ? "font-semibold text-red-800" : "text-muted"}>
+                      · care plan review {d.review_date! < today ? "overdue since" : "due"} {d.review_date}
+                    </span>
+                  </span>
+                  {staff.can("clients.edit") && (
+                    <Link href={`/admin/assessments/new?client=${c.id}`} className="font-semibold text-brand-700 underline">
+                      Book a reassessment
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
       <nav aria-label="Filter" className="mb-4 flex flex-wrap gap-2">
         {VIEWS.map((v) => (
           <Link
