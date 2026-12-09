@@ -128,6 +128,7 @@ create policy "care_plan_templates: office write" on public.care_plan_templates
 revoke all on public.care_plan_templates from anon, authenticated;
 grant select, insert, update on public.care_plan_templates to authenticated;
 grant all on public.care_plan_templates to service_role;
+drop trigger if exists audit_row_change on public.care_plan_templates;
 select private.enable_audit('public.care_plan_templates');
 
 insert into public.care_plan_templates (service, name, goals, visit_tasks, risks, review_months) values
@@ -194,6 +195,7 @@ create policy "agreement_templates: office write" on public.agreement_templates
 revoke all on public.agreement_templates from anon, authenticated;
 grant select, insert, update on public.agreement_templates to authenticated;
 grant all on public.agreement_templates to service_role;
+drop trigger if exists audit_row_change on public.agreement_templates;
 select private.enable_audit('public.agreement_templates');
 
 insert into public.agreement_templates (name, body) values ('Care Services Agreement', $body$CARE SERVICES AGREEMENT
