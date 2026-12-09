@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { documentMessage, familyUpdateMessage, visitCancelledMessage, visitsBookedMessage } from "./push-messages";
-import { agreementSentMessage } from "./push-messages";
+import { agreementSentMessage, paymentReceivedMessage } from "./push-messages";
 
 describe("notification wording", () => {
   it("describes booked visits", () => {
@@ -44,5 +44,15 @@ describe("agreementSentMessage", () => {
     const m = agreementSentMessage("abc");
     expect(m.url).toBe("/family/agreements/abc");
     expect(m.body).not.toMatch(/GHS|£|\$/);
+  });
+});
+
+describe("paymentReceivedMessage", () => {
+  it("gives the receipt number and no amounts or health details", () => {
+    const m = paymentReceivedMessage("CCS-RCT-2026-0001");
+    expect(m.title).toBe("Payment received");
+    expect(m.body).toContain("CCS-RCT-2026-0001");
+    expect(m.url).toBe("/family/payments");
+    expect(m.body).not.toMatch(/\d+\.\d{2}/);
   });
 });

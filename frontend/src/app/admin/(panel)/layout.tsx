@@ -64,6 +64,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     newCourseRegistrations = Number((data as { new?: number } | null)?.new ?? 0);
   }
 
+  let overdueBills = 0;
+  if (staff.can("payments.view")) {
+    const { count } = await staff.supabase.from("care_bills").select("id", { count: "exact", head: true }).eq("status", "open").lt("due_date", new Date().toISOString().slice(0, 10));
+    overdueBills = count ?? 0;
+  }
+
   let wellbeingNew = 0;
   if (staff.can("wellbeing.view")) {
     const { data } = await staff.supabase.rpc("wellbeing_counts");
@@ -93,6 +99,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Assessments", href: "/admin/assessments", badge: assessmentsToReview }] : []),
         ...(staff.can("clients.view") ? [{ label: "Clients", href: "/admin/clients", badge: locationRequests }] : []),
         ...(staff.can("clients.view") ? [{ label: "Agreements", href: "/admin/agreements" }] : []),
+        ...(staff.can("payments.view") ? [{ label: "Payments", href: "/admin/payments", badge: overdueBills }] : []),
         ...(staff.can("clients.view") || staff.can("care_ops.view") ? [{ label: "Care workers", href: "/admin/care-workers" }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Recruitment", href: "/admin/recruitment", badge: newApplications }] : []),
         ...(staff.can("workforce.view") ? [{ label: "Job vacancies", href: "/admin/content/jobs" }] : []),

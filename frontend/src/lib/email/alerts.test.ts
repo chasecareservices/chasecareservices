@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careConcernAlert, enquiryAlert } from "./alerts";
+import { careConcernAlert, enquiryAlert, paymentReceiptEmail } from "./alerts";
 
 const site = "https://chasecareservices.vercel.app";
 
@@ -34,5 +34,17 @@ describe("care concern alert", () => {
     const a = careConcernAlert(r, site);
     expect(a.text).toMatch(/only in the dashboard/);
     expect(Object.keys(r)).not.toContain("concerns");
+  });
+});
+
+describe("paymentReceiptEmail", () => {
+  it("links to the receipt and shows what is left to pay", () => {
+    const e = paymentReceiptEmail(
+      { first_name: "Efua", client_name: "Kofi", amount: "GH₵1,000.00", receipt_number: "CCS-RCT-2026-0001", paid_on: "9 December 2026", method: "Mobile money", left_to_pay: "GH₵500.00" },
+      "https://example.org",
+    );
+    expect(e.subject).toBe("Receipt CCS-RCT-2026-0001: payment received");
+    expect(e.html).toContain("https://example.org/family/receipts/CCS-RCT-2026-0001");
+    expect(e.text).toContain("GH₵500.00");
   });
 });

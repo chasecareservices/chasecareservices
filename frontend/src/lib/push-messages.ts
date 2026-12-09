@@ -66,3 +66,7 @@ export function assessmentReturnedMessage(): PushMessage {
 export function agreementSentMessage(id: string): PushMessage {
   return { title: "Your care agreement is ready", body: "Please read and sign it in the family app.", url: `/family/agreements/${id}`, tag: "agreement" };
 }
+
+export function paymentReceivedMessage(receiptNumber: string): PushMessage {
+  return { title: "Payment received", body: `Thank you. Your receipt ${receiptNumber} is in the family app.`, url: "/family/payments", tag: `receipt-${receiptNumber}` };
+}

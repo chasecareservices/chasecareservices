@@ -332,6 +332,99 @@ export type Database = {
           },
         ];
       };
+      care_bills: {
+        Row: {
+          amount: number;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          description: string;
+          due_date: string;
+          fee_id: string | null;
+          id: string;
+          issue_date: string;
+          number: string;
+          paid_amount: number;
+          payer_user_id: string | null;
+          period_key: string | null;
+          status: string;
+          updated_at: string;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          description: string;
+          due_date: string;
+          fee_id?: string | null;
+          id?: string;
+          issue_date?: string;
+          number: string;
+          paid_amount?: number;
+          payer_user_id?: string | null;
+          period_key?: string | null;
+          status?: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          amount?: number;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description?: string;
+          due_date?: string;
+          fee_id?: string | null;
+          id?: string;
+          issue_date?: string;
+          number?: string;
+          paid_amount?: number;
+          payer_user_id?: string | null;
+          period_key?: string | null;
+          status?: string;
+          updated_at?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_bills_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_bills_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_bills_fee_id_fkey";
+            columns: ["fee_id"];
+            isOneToOne: false;
+            referencedRelation: "care_fees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_bills_payer_user_id_fkey";
+            columns: ["payer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       care_clients: {
         Row: {
           address: string | null;
@@ -592,6 +685,80 @@ export type Database = {
           },
         ];
       };
+      care_fees: {
+        Row: {
+          amount: number;
+          client_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          description: string;
+          due_day: number | null;
+          end_date: string | null;
+          frequency: string;
+          id: string;
+          is_active: boolean;
+          payer_user_id: string | null;
+          start_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          client_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          description: string;
+          due_day?: number | null;
+          end_date?: string | null;
+          frequency: string;
+          id?: string;
+          is_active?: boolean;
+          payer_user_id?: string | null;
+          start_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          description?: string;
+          due_day?: number | null;
+          end_date?: string | null;
+          frequency?: string;
+          id?: string;
+          is_active?: boolean;
+          payer_user_id?: string | null;
+          start_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_fees_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_fees_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_fees_payer_user_id_fkey";
+            columns: ["payer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       care_incidents: {
         Row: {
           action_taken: string;
@@ -723,6 +890,106 @@ export type Database = {
           {
             foreignKeyName: "care_location_requests_requested_by_fkey";
             columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      care_payments: {
+        Row: {
+          amount: number;
+          bill_id: string | null;
+          client_id: string;
+          created_at: string;
+          currency: string;
+          emailed_at: string | null;
+          id: string;
+          method: string;
+          notes: string | null;
+          paid_on: string;
+          payer_name: string;
+          payer_user_id: string | null;
+          receipt_number: string;
+          recorded_by: string | null;
+          reference: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          bill_id?: string | null;
+          client_id: string;
+          created_at?: string;
+          currency: string;
+          emailed_at?: string | null;
+          id?: string;
+          method: string;
+          notes?: string | null;
+          paid_on?: string;
+          payer_name: string;
+          payer_user_id?: string | null;
+          receipt_number: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          bill_id?: string | null;
+          client_id?: string;
+          created_at?: string;
+          currency?: string;
+          emailed_at?: string | null;
+          id?: string;
+          method?: string;
+          notes?: string | null;
+          paid_on?: string;
+          payer_name?: string;
+          payer_user_id?: string | null;
+          receipt_number?: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "care_payments_bill_id_fkey";
+            columns: ["bill_id"];
+            isOneToOne: false;
+            referencedRelation: "care_bills";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_payments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "care_clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_payments_payer_user_id_fkey";
+            columns: ["payer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_payments_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "care_payments_voided_by_fkey";
+            columns: ["voided_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -4004,6 +4271,24 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      billing_clients: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          preferred_name: string;
+        }[];
+      };
+      billing_payers: {
+        Args: { client: string };
+        Returns: {
+          email: string;
+          full_name: string;
+          relationship: string;
+          user_id: string;
+        }[];
+      };
       cancel_event_registration: {
         Args: { registration_token: string };
         Returns: string;
@@ -4102,6 +4387,7 @@ export type Database = {
           qualifications: string;
         }[];
       };
+      create_due_bills: { Args: { up_to?: string }; Returns: number };
       credential_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {

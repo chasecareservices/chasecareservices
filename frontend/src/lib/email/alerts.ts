@@ -226,3 +226,23 @@ export function agreementSignedAlert(p: { id: string; client_name: string; signe
     ),
   };
 }
+
+/** To the family member who paid: a receipt (no health details). */
+export function paymentReceiptEmail(p: { first_name: string; client_name: string; amount: string; receipt_number: string; paid_on: string; method: string; left_to_pay: string | null }, siteUrl: string) {
+  return {
+    subject: `Receipt ${p.receipt_number}: payment received`,
+    ...layout(
+      `Thank you, ${p.first_name}. We have received your payment`,
+      [
+        ["Receipt", p.receipt_number],
+        ["Amount", p.amount],
+        ["Date", p.paid_on],
+        ["Method", p.method],
+        ["For the care of", p.client_name],
+        ...(p.left_to_pay ? ([["Left to pay on this bill", p.left_to_pay]] as [string, string][]) : []),
+      ],
+      { label: "Download your receipt", href: `${siteUrl}/family/receipts/${p.receipt_number}` },
+      "Sign in to the family portal to download the receipt as a PDF and see all your payments. If anything looks wrong, please call or WhatsApp the office.",
+    ),
+  };
+}
