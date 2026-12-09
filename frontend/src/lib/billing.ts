@@ -75,3 +75,16 @@ export function shortDate(iso: string) {
 }
 
 export const RECEIPT_NUMBER = /^CCS-RCT-\d{4}-\d{4,}$/;
+
+export const MAX_REMINDERS = 4;
+export const REMINDER_GAP_DAYS = 7;
+
+/**
+ * Is an overdue reminder due today? The first goes the day after the due date, then one every
+ * 7 days, 4 at most. Counts from the last one sent, so a missed day never sends two at once.
+ */
+export function reminderDue(b: BillLike & { reminders_sent: number; last_reminder_at: string | null }, today: string) {
+  if (billState(b, today) !== "overdue" || b.reminders_sent >= MAX_REMINDERS) return false;
+  if (!b.last_reminder_at) return true;
+  return daysBetween(b.last_reminder_at.slice(0, 10), today) >= REMINDER_GAP_DAYS;
+}

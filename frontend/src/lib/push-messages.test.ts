@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { documentMessage, familyUpdateMessage, visitCancelledMessage, visitsBookedMessage } from "./push-messages";
-import { agreementSentMessage, paymentReceivedMessage } from "./push-messages";
+import { agreementSentMessage, paymentReceivedMessage, paymentReminderMessage } from "./push-messages";
 
 describe("notification wording", () => {
   it("describes booked visits", () => {
@@ -54,5 +54,12 @@ describe("paymentReceivedMessage", () => {
     expect(m.body).toContain("CCS-RCT-2026-0001");
     expect(m.url).toBe("/family/payments");
     expect(m.body).not.toMatch(/\d+\.\d{2}/);
+  });
+});
+
+describe("paymentReminderMessage", () => {
+  it("says nothing about amounts or care details", () => {
+    expect(paymentReminderMessage(false).body).not.toMatch(/\d/);
+    expect(paymentReminderMessage(true).body).toContain("last reminder");
   });
 });

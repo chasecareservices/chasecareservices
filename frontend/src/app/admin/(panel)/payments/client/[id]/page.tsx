@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createBill, recordPayment, resendReceipt, saveFee, stopFee, voidBill, voidPayment } from "../../actions";
+import { createBill, recordPayment, resendReceipt, saveFee, setReminders, stopFee, voidBill, voidPayment } from "../../actions";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { BillStateBadge } from "@/components/billing/BillStateBadge";
 import { Card, Notice, PageHeader, adminInput, formatDateTime } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/admin/session";
-import { CURRENCIES, FREQUENCIES, METHODS, balance, billState, formatMoney, formatTotals, shortDate, totalsByCurrency } from "@/lib/billing";
+import { CURRENCIES, FREQUENCIES, MAX_REMINDERS, METHODS, balance, billState, formatMoney, formatTotals, shortDate, totalsByCurrency } from "@/lib/billing";
 import { todayInGhana } from "@/lib/care";
 import { getSiteSettings } from "@/lib/content";
 
@@ -21,6 +21,8 @@ const SAVED: Record<string, string> = {
   paid: "Payment recorded.",
   "payment-void": "The payment is now void. Its receipt is marked VOID.",
   resent: "The receipt has been sent again.",
+  "reminders-paused": "Payment reminders are paused for this client.",
+  "reminders-on": "Payment reminders are on again. The next one goes with the next daily run.",
 };
 
 type Payer = { user_id: string; full_name: string; email: string; relationship: string | null };
@@ -129,6 +131,12 @@ export default async function ClientPayments({ params, searchParams }: { params:
                               {b.payer_user_id && payerName(b.payer_user_id) ? ` · ${payerName(b.payer_user_id)} pays` : ""}
                             </span>
                             {b.status === "void" && <span className="block text-xs text-muted">Void: {b.void_reason}</span>}
+                            {b.status === "open" && b.reminders_sent > 0 && (
+                              <span className="block text-xs text-muted">
+                                Reminders sent: {b.reminders_sent} of {MAX_REMINDERS}
+                                {b.last_reminder_at ? `, last on ${shortDate(b.last_reminder_at)}` : ""}
+                              </span>
+                            )}
                           </span>
                           <span className="text-right">
                             <span className={`block font-semibold ${b.status === "void" ? "line-through text-muted" : ""}`}>{formatMoney(b.amount, b.currency)}</span>
@@ -266,6 +274,37 @@ export default async function ClientPayments({ params, searchParams }: { params:
         </div>
 
         <div className="space-y-6">
+          <section id="reminders" className="scroll-mt-24">
+            <Card title="Overdue reminders">
+              {client.billing_reminders_paused ? (
+                <p className="text-sm">
+                  <strong className="text-amber-900">Paused.</strong> No reminders are sent for {client.preferred_name || client.full_name}&apos;s bills.
+                  {client.billing_reminders_note ? ` Note: ${client.billing_reminders_note}` : ""}
+                </p>
+              ) : (
+                <p className="text-sm text-muted">
+                  On. The family member who pays gets an email and a phone notification the day after a bill is due, then every 7 days, {MAX_REMINDERS} at most. They don&apos;t mention any care or health details.
+                </p>
+              )}
+              {canEdit && (
+                <div className="mt-3">
+                  <ActionForm action={setReminders} submitLabel={client.billing_reminders_paused ? "Turn reminders back on" : "Pause reminders"} inline secondary>
+                    <input type="hidden" name="client_id" value={id} />
+                    {!client.billing_reminders_paused && (
+                      <>
+                        <input type="hidden" name="paused" value="1" />
+                        <label className="block text-sm font-medium text-brand-900">
+                          Why <span className="font-normal text-muted">(optional, for the office)</span>
+                          <input name="note" maxLength={300} placeholder="e.g. Paying in two parts, agreed by phone" className={adminInput} />
+                        </label>
+                      </>
+                    )}
+                  </ActionForm>
+                </div>
+              )}
+            </Card>
+          </section>
+
           {canCreate && (
             <section id="record" className="scroll-mt-24">
               <Card title="Record a payment">

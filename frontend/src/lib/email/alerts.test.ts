@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careConcernAlert, enquiryAlert, paymentReceiptEmail } from "./alerts";
+import { careConcernAlert, enquiryAlert, paymentReceiptEmail, paymentReminderEmail } from "./alerts";
 
 const site = "https://chasecareservices.vercel.app";
 
@@ -46,5 +46,18 @@ describe("paymentReceiptEmail", () => {
     expect(e.subject).toBe("Receipt CCS-RCT-2026-0001: payment received");
     expect(e.html).toContain("https://example.org/family/receipts/CCS-RCT-2026-0001");
     expect(e.text).toContain("GH₵500.00");
+  });
+});
+
+describe("paymentReminderEmail", () => {
+  it("lists the overdue bills and offers help", () => {
+    const e = paymentReminderEmail(
+      { first_name: "Efua", bills: [{ number: "CCS-INV-2026-0001", description: "Home care – October 2026", due: "5 October 2026", left: "GH₵500.00" }], total: "GH₵500.00", final: true, phone: "+233 00 000 0000" },
+      "https://example.org",
+    );
+    expect(e.subject).toBe("Final reminder: payment overdue");
+    expect(e.text).toContain("CCS-INV-2026-0001");
+    expect(e.text).toContain("+233 00 000 0000");
+    expect(e.html).toContain("https://example.org/family/payments");
   });
 });

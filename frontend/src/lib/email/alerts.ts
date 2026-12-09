@@ -246,3 +246,24 @@ export function paymentReceiptEmail(p: { first_name: string; client_name: string
     ),
   };
 }
+
+/** To the family member who pays: bills are overdue (no health details). */
+export function paymentReminderEmail(
+  p: { first_name: string; bills: { number: string; description: string; due: string; left: string }[]; total: string; final: boolean; phone: string | null },
+  siteUrl: string,
+) {
+  const rows: [string, string][] = p.bills.map((b) => [`${b.number} (due ${b.due})`, `${b.description}: ${b.left}`]);
+  rows.push(["Total overdue", p.total]);
+  const call = p.phone ? `call or WhatsApp the office on ${p.phone}` : "call or WhatsApp the office";
+  return {
+    subject: p.final ? "Final reminder: payment overdue" : "Reminder: payment overdue",
+    ...layout(
+      `Hello ${p.first_name}, a payment is overdue`,
+      rows,
+      { label: "See your bills", href: `${siteUrl}/family/payments` },
+      p.final
+        ? `This is our last reminder by email. If you have already paid, thank you, and please send us the reference. If you need more time, please ${call} so we can agree a plan.`
+        : `If you have already paid, thank you: it may not have been recorded yet, so please send us the reference. If you need more time, please ${call}.`,
+    ),
+  };
+}

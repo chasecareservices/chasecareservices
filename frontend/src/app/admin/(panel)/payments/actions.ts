@@ -197,3 +197,14 @@ export async function resendReceipt(formData: FormData): Promise<Result> {
   await notifyPaymentReceived(id).catch(() => undefined);
   redirect(clientPage(clientId, "resent", "#payments"));
 }
+
+export async function setReminders(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("payments.edit");
+  const clientId = String(formData.get("client_id") ?? "");
+  const paused = formData.get("paused") === "1";
+  if (!UUID.test(clientId)) return { error: "Something went wrong. Please reload the page." };
+  const { error } = await staff.supabase.rpc("set_billing_reminders", { client: clientId, paused, note: str(formData, "note", 300) || undefined });
+  if (error) return { error: "The reminders could not be changed. Please try again." };
+  revalidatePath("/admin/payments", "layout");
+  redirect(clientPage(clientId, paused ? "reminders-paused" : "reminders-on", "#reminders"));
+}

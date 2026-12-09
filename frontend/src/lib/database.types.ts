@@ -344,10 +344,12 @@ export type Database = {
           fee_id: string | null;
           id: string;
           issue_date: string;
+          last_reminder_at: string | null;
           number: string;
           paid_amount: number;
           payer_user_id: string | null;
           period_key: string | null;
+          reminders_sent: number;
           status: string;
           updated_at: string;
           void_reason: string | null;
@@ -365,10 +367,12 @@ export type Database = {
           fee_id?: string | null;
           id?: string;
           issue_date?: string;
+          last_reminder_at?: string | null;
           number: string;
           paid_amount?: number;
           payer_user_id?: string | null;
           period_key?: string | null;
+          reminders_sent?: number;
           status?: string;
           updated_at?: string;
           void_reason?: string | null;
@@ -385,10 +389,12 @@ export type Database = {
           fee_id?: string | null;
           id?: string;
           issue_date?: string;
+          last_reminder_at?: string | null;
           number?: string;
           paid_amount?: number;
           payer_user_id?: string | null;
           period_key?: string | null;
+          reminders_sent?: number;
           status?: string;
           updated_at?: string;
           void_reason?: string | null;
@@ -429,6 +435,8 @@ export type Database = {
         Row: {
           address: string | null;
           area: string | null;
+          billing_reminders_note: string | null;
+          billing_reminders_paused: boolean;
           care_summary: string | null;
           created_at: string;
           digital_address: string | null;
@@ -454,6 +462,8 @@ export type Database = {
         Insert: {
           address?: string | null;
           area?: string | null;
+          billing_reminders_note?: string | null;
+          billing_reminders_paused?: boolean;
           care_summary?: string | null;
           created_at?: string;
           digital_address?: string | null;
@@ -478,6 +488,8 @@ export type Database = {
         Update: {
           address?: string | null;
           area?: string | null;
+          billing_reminders_note?: string | null;
+          billing_reminders_paused?: boolean;
           care_summary?: string | null;
           created_at?: string;
           digital_address?: string | null;
@@ -4274,6 +4286,8 @@ export type Database = {
       billing_clients: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          billing_reminders_note: string;
+          billing_reminders_paused: boolean;
           full_name: string;
           id: string;
           is_active: boolean;
@@ -4692,6 +4706,10 @@ export type Database = {
         }[];
       };
       self_enrol: { Args: { course: string }; Returns: string };
+      set_billing_reminders: {
+        Args: { client: string; note?: string; paused: boolean };
+        Returns: undefined;
+      };
       set_page_banners: { Args: { banners: Json }; Returns: undefined };
       set_security_options: {
         Args: { idle_minutes: number; retention_months: number };

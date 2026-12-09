@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balance, billState, daysBetween, formatMoney, formatTotals, parseAmount, RECEIPT_NUMBER, totalsByCurrency } from "./billing";
+import { balance, billState, daysBetween, formatMoney, formatTotals, parseAmount, RECEIPT_NUMBER, reminderDue, totalsByCurrency } from "./billing";
 
 describe("billing helpers", () => {
   it("formats money per currency", () => {
@@ -46,5 +46,23 @@ describe("billing helpers", () => {
   it("recognises receipt numbers", () => {
     expect(RECEIPT_NUMBER.test("CCS-RCT-2026-0001")).toBe(true);
     expect(RECEIPT_NUMBER.test("CCS-2026-00001")).toBe(false);
+  });
+});
+
+describe("reminderDue", () => {
+  const bill = { amount: 100, paid_amount: 0, status: "open", due_date: "2026-12-05", reminders_sent: 0, last_reminder_at: null as string | null };
+  it("starts the day after the due date", () => {
+    expect(reminderDue(bill, "2026-12-05")).toBe(false);
+    expect(reminderDue(bill, "2026-12-06")).toBe(true);
+  });
+  it("waits 7 days between reminders", () => {
+    const sent = { ...bill, reminders_sent: 1, last_reminder_at: "2026-12-06T08:23:00Z" };
+    expect(reminderDue(sent, "2026-12-12")).toBe(false);
+    expect(reminderDue(sent, "2026-12-13")).toBe(true);
+  });
+  it("stops after 4, and for paid or void bills", () => {
+    expect(reminderDue({ ...bill, reminders_sent: 4, last_reminder_at: "2026-12-01T00:00:00Z" }, "2027-01-30")).toBe(false);
+    expect(reminderDue({ ...bill, paid_amount: 100, status: "paid" }, "2026-12-20")).toBe(false);
+    expect(reminderDue({ ...bill, status: "void" }, "2026-12-20")).toBe(false);
   });
 });
