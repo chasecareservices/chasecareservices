@@ -137,6 +137,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...contentLinks,
         ...(staff.can("media.view") ? [{ label: "Media library", href: "/admin/media" }] : []),
         ...(staff.can("communications.view") ? [{ label: "Subscribers", href: "/admin/subscribers" }] : []),
+        ...(staff.can("communications.view") ? [{ label: "Flyers", href: "/admin/flyers" }] : []),
+        ...(staff.can("communications.view") ? [{ label: "Website pop-up", href: "/admin/flyers/popups" }] : []),
       ],
     },
     {

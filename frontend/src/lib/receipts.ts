@@ -51,7 +51,7 @@ export async function receiptResponse(request: Request, number: string, loginPat
   if (session.kind === "signed-out") return NextResponse.redirect(new URL(loginPath, request.url));
   const data = await loadReceipt(session.supabase, number);
   if (!data) return new NextResponse("Not found", { status: 404 });
-  const bytes = await receiptPdf(data);
+  const bytes = await receiptPdf(data, (process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, ""));
   return new NextResponse(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
