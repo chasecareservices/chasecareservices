@@ -177,3 +177,19 @@ export function announcementEmail(p: { title: string; body: string; important: b
   );
   return { subject: `${p.important ? "Important: " : ""}${p.title}`, html, text };
 }
+
+/** To the care managers: a nurse has submitted an assessment. Only who and when; the answers stay in the dashboard. */
+export function assessmentAlert(r: { id: string; person_name: string; template_name: string; nurse_name: string; submitted_at: string }, siteUrl: string) {
+  const { html, text } = layout(
+    `Assessment ready to review: ${r.person_name}`,
+    [
+      ["Person", r.person_name],
+      ["Form", r.template_name],
+      ["Nurse", r.nurse_name],
+      ["Submitted", new Date(r.submitted_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Accra" })],
+    ],
+    { label: "Review the assessment", href: `${siteUrl}/admin/assessments/${r.id}` },
+    "For privacy, the answers are only in the dashboard. Sent automatically by the Chase Care website.",
+  );
+  return { subject: `Assessment to review — ${r.person_name}`, html, text };
+}

@@ -137,6 +137,8 @@ export default async function PortalHome() {
     worker.supabase.from("portal_announcements").select("id, title, body, important, publish_at").order("publish_at", { ascending: false }).limit(5),
     worker.supabase.rpc("my_policies_to_read"),
   ]);
+  const { data: myAssessments } = await worker.supabase.rpc("my_assessments");
+  const openAssessments = (myAssessments ?? []).filter((a) => a.status === "booked" || a.status === "in_progress");
   const docRows = compliance((myCreds ?? []) as Credential[], [], new Date().toISOString().slice(0, 10)).filter(
     (r) => r.required && !r.pending && (r.state === "expired" || r.state === "expiring" || r.state === "rejected"),
   );
@@ -202,6 +204,16 @@ export default async function PortalHome() {
           <p className="font-semibold">Please renew: {docRows.map((r) => `${r.label} (${stateInline(r)})`).join("; ")}</p>
           <Link href="/portal/documents" className="mt-1 inline-block text-sm font-semibold underline">
             Send the new details
+          </Link>
+        </div>
+      )}
+      {openAssessments.length > 0 && (
+        <div role="note" className="mt-4 rounded-2xl bg-brand-50 p-4 text-ink ring-1 ring-brand-200">
+          <p className="font-semibold">
+            {openAssessments.length === 1 ? `Assessment visit: ${openAssessments[0].person_name}` : `${openAssessments.length} assessment visits to do`}
+          </p>
+          <Link href={openAssessments.length === 1 ? `/portal/assessments/${openAssessments[0].id}` : "/portal/assessments"} className="mt-1 inline-block text-sm font-semibold underline">
+            Open the assessment form
           </Link>
         </div>
       )}

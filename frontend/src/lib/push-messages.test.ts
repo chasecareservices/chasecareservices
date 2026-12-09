@@ -23,3 +23,17 @@ describe("notification wording", () => {
     expect(gone.body).toBe("Your police check expired on Fri 20 Nov. Please send the new details.");
   });
 });
+
+describe("assessment messages", () => {
+  it("give the visit time but nothing about the person", async () => {
+    const { assessmentBookedMessage, assessmentReturnedMessage } = await import("@/lib/push-messages");
+    expect(assessmentBookedMessage("2026-12-10T10:30:00Z")).toEqual({
+      title: "New assessment visit",
+      body: "Thu 10 Dec, 10:30. Open the app for the details.",
+      url: "/portal/assessments",
+      tag: "assessments",
+    });
+    expect(assessmentBookedMessage(null).body).toBe("Open the app for the details.");
+    expect(assessmentReturnedMessage().url).toBe("/portal/assessments");
+  });
+});

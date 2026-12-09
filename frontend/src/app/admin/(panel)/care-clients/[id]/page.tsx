@@ -64,7 +64,17 @@ export default async function CareClientPage({ params, searchParams }: { params:
         ← Clients
       </Link>
       <div className="mt-3">
-        <PageHeader title={client.full_name} intro={client.area ?? undefined} />
+        <PageHeader
+          title={client.full_name}
+          intro={client.area ?? undefined}
+          actions={
+            staff.can("clients.edit") ? (
+              <Link href={`/admin/assessments/new?client=${client.id}`} className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
+                Book a reassessment
+              </Link>
+            ) : undefined
+          }
+        />
       </div>
 
       <nav aria-label="On this page" className="mb-6 flex flex-wrap gap-2 text-sm">

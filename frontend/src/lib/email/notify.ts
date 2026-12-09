@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
+import { assessmentAlert, careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
 import { kindLabel } from "@/lib/incidents";
 import { sendEmail } from "@/lib/email/send";
 import { createSecretClient } from "@/lib/supabase/server-auth";
@@ -131,4 +131,19 @@ export async function notifyWellbeingReply(requestId: string) {
   if (!email) return;
   const firstName = (profile?.full_name ?? "").replace(/\s*\(.*\)$/, "").split(/\s+/)[0] || "there";
   await sendEmail({ to: [email], ...wellbeingReplyAlert({ id: r.id, reference: r.reference, first_name: firstName }, await siteUrl()) });
+}
+
+/** Emails the care managers when a nurse submits an assessment. */
+export async function notifyAssessmentSubmitted(id: string) {
+  const admin = createSecretClient();
+  if (!admin) return;
+  const { data: a } = await admin
+    .from("care_assessments")
+    .select("id, person_name, template_name, submitted_at, status, nurse:profiles!care_assessments_assessor_id_fkey(full_name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!a || a.status !== "submitted" || !a.submitted_at) return;
+  const to = await recipients(admin, [ALERT_TOPICS.careConcerns]);
+  const nurse = (a.nurse as { full_name: string | null } | null)?.full_name ?? "The nurse";
+  await sendEmail({ to, ...assessmentAlert({ ...a, submitted_at: a.submitted_at, nurse_name: nurse }, await siteUrl()) });
 }
