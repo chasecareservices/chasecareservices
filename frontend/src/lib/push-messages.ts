@@ -66,3 +66,17 @@ export function assessmentReturnedMessage(): PushMessage {
 export function agreementSentMessage(id: string): PushMessage {
   return { title: "Your care agreement is ready", body: "Please read and sign it in the family app.", url: `/family/agreements/${id}`, tag: "agreement" };
 }
+
+export function paymentReceivedMessage(receiptNumber: string): PushMessage {
+  return { title: "Payment received", body: `Thank you. Your receipt ${receiptNumber} is in the family app.`, url: "/family/payments", tag: `receipt-${receiptNumber}` };
+}
+
+/** Overdue payment reminder: no amounts or health details on a locked screen. */
+export function paymentReminderMessage(final: boolean): PushMessage {
+  return {
+    title: final ? "Payment still overdue" : "Payment reminder",
+    body: final ? "This is our last reminder. Please pay or call the office." : "A payment for care is overdue. Open the family app to see your bills.",
+    url: "/family/payments",
+    tag: "payment-reminder",
+  };
+}

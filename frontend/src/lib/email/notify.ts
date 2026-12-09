@@ -1,10 +1,11 @@
 import "server-only";
 import { headers } from "next/headers";
-import { agreementSentEmail, agreementSignedAlert, assessmentAlert, careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
+import { agreementSentEmail, agreementSignedAlert, paymentReceiptEmail, assessmentAlert, careConcernAlert, enquiryAlert, incidentAlert, wellbeingAlert, wellbeingReplyAlert } from "@/lib/email/alerts";
 import { kindLabel } from "@/lib/incidents";
 import { sendEmail } from "@/lib/email/send";
 import { sendPush } from "@/lib/push";
-import { agreementSentMessage } from "@/lib/push-messages";
+import { METHODS, balance, formatMoney, shortDate } from "@/lib/billing";
+import { agreementSentMessage, paymentReceivedMessage } from "@/lib/push-messages";
 import { createSecretClient } from "@/lib/supabase/server-auth";
 
 /** Topics in notification_recipients. */
@@ -177,4 +178,44 @@ export async function notifyAgreementSigned(id: string) {
   if (!a || a.status !== "signed") return;
   const to = await recipients(admin, [ALERT_TOPICS.careConcerns]);
   await sendEmail({ to, ...agreementSignedAlert({ id: a.id, title: a.title, signer_name: a.signer_name ?? "", client_name: (a.client as { full_name: string } | null)?.full_name ?? "" }, await siteUrl()) });
+}
+
+/** Sends the receipt to the family member who pays (email + phone), once per payment. */
+export async function notifyPaymentReceived(id: string) {
+  const admin = createSecretClient();
+  if (!admin) return;
+  const { data: p } = await admin
+    .from("care_payments")
+    .select("id, receipt_number, amount, currency, method, paid_on, payer_user_id, emailed_at, voided_at, client:care_clients(full_name, preferred_name), bill:care_bills(amount, paid_amount, status, due_date)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!p || !p.payer_user_id || p.emailed_at || p.voided_at) return;
+  const client = p.client as { full_name: string; preferred_name: string | null } | null;
+  const bill = p.bill as { amount: number; paid_amount: number; status: string; due_date: string } | null;
+  const left = bill ? balance(bill) : 0;
+  const [{ data: user }, { data: profile }] = await Promise.all([
+    admin.auth.admin.getUserById(p.payer_user_id),
+    admin.from("profiles").select("full_name").eq("id", p.payer_user_id).maybeSingle(),
+  ]);
+  const email = user?.user?.email;
+  const firstName = (profile?.full_name ?? "").replace(/\s*\(.*\)$/, "").split(/\s+/)[0] || "there";
+  if (email) {
+    const sent = await sendEmail({
+      to: [email],
+      ...paymentReceiptEmail(
+        {
+          first_name: firstName,
+          client_name: client?.preferred_name || client?.full_name || "your family member",
+          amount: formatMoney(p.amount, p.currency),
+          receipt_number: p.receipt_number,
+          paid_on: shortDate(p.paid_on),
+          method: METHODS[p.method as keyof typeof METHODS] ?? p.method,
+          left_to_pay: bill && left > 0 ? formatMoney(left, p.currency) : null,
+        },
+        await siteUrl(),
+      ),
+    });
+    if (sent.sent) await admin.from("care_payments").update({ emailed_at: new Date().toISOString() }).eq("id", p.id);
+  }
+  await sendPush([p.payer_user_id], "family", paymentReceivedMessage(p.receipt_number));
 }

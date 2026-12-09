@@ -91,6 +91,7 @@ export default async function CareClientPage({ params, searchParams }: { params:
           ["#details", "Details & address"],
           ["#family", "Family access"],
           ["#onboarding", "Assessments & agreement"],
+          ...(staff.can("payments.view") ? [[`/admin/payments/client/${id}`, "Fees & payments"]] : []),
           [`/admin/care-schedule`, "Visit schedule"],
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-full bg-white px-4 py-2 font-semibold text-brand-800 ring-1 ring-gray-200 hover:bg-brand-50">

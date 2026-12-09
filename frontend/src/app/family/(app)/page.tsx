@@ -10,6 +10,7 @@ import { FamilyVisitStatus } from "@/components/family/FamilyBits";
 import { Mood, formatVisitDate, hhmm } from "@/components/portal/ReportBits";
 import { mapsLink, todayInGhana } from "@/lib/care";
 import { requireFamily } from "@/lib/family/session";
+import { balance, formatTotals, totalsByCurrency } from "@/lib/billing";
 
 export const metadata = { title: "Home" };
 
@@ -60,6 +61,8 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
     family.supabase.from("care_plans").select("about_me, goals, visit_tasks, review_date").eq("client_id", person.id).maybeSingle(),
   ]);
   const { data: agreements } = await family.supabase.from("service_agreements").select("id, title, status, signed_at").eq("client_id", person.id).order("created_at", { ascending: false });
+  const { data: openBills } = await family.supabase.from("care_bills").select("amount, paid_amount, currency, due_date, status").eq("status", "open");
+  const overdueBills = (openBills ?? []).filter((b) => b.due_date < today);
   const toSign = (agreements ?? []).filter((a) => a.status === "sent");
   const signed = (agreements ?? []).filter((a) => a.status === "signed");
 
@@ -90,6 +93,16 @@ export default async function FamilyHome({ searchParams }: { searchParams: Promi
               </Link>
             ))}
           </p>
+        )}
+        {!!openBills?.length && (
+          <div role="note" className={`mt-4 rounded-2xl p-4 ring-1 ${overdueBills.length ? "bg-red-50 ring-red-200" : "bg-white ring-brand-100"}`}>
+            <p className="font-semibold text-brand-900">
+              {overdueBills.length ? "A payment is overdue" : "Payment due"}: {formatTotals(totalsByCurrency(openBills, balance))}
+            </p>
+            <Link href="/family/payments" className="mt-1 inline-block text-sm font-semibold text-brand-700 underline">
+              See bills and receipts
+            </Link>
+          </div>
         )}
         {people.length > 1 && (
           <nav aria-label="Family members" className="mt-4 flex flex-wrap gap-2">
