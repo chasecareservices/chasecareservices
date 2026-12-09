@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: f.headline,
     description: f.subheading ?? undefined,
     // The flyer picture shows when the link is shared on WhatsApp, Facebook and elsewhere.
-    openGraph: { title: f.headline, description: f.subheading ?? undefined, images: [{ url: image, width: 1080, height: 1080, alt: f.headline }], type: "website" },
+    openGraph: { title: f.headline, description: f.subheading ?? undefined, images: [f.design_path ? { url: image, alt: f.headline } : { url: image, width: 1080, height: 1080, alt: f.headline }], type: "website" },
     twitter: { card: "summary_large_image", title: f.headline, description: f.subheading ?? undefined, images: [image] },
   };
 }
@@ -29,7 +29,7 @@ export default async function FlyerPage({ params }: Props) {
   return (
     <section className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_1fr] md:items-center lg:py-16">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/flyers/${f.slug}/image?size=square&v=${encodeURIComponent(f.updated_at)}`} alt={`${f.headline}. ${f.subheading ?? ""} ${(f.points ?? []).join(", ")}`} width={1080} height={1080} className="w-full rounded-2xl shadow-lg ring-1 ring-brand-100" />
+      <img src={`/flyers/${f.slug}/image?size=square&v=${encodeURIComponent(f.updated_at)}`} alt={`${f.headline}. ${f.subheading ?? ""} ${(f.points ?? []).join(", ")}`} width={1080} height={1080} className="h-auto w-full rounded-2xl shadow-lg ring-1 ring-brand-100" />
       <div>
         <h1 className="text-3xl font-bold text-brand-900 sm:text-4xl">{f.headline}</h1>
         {f.subheading && <p className="mt-3 text-lg text-muted">{f.subheading}</p>}

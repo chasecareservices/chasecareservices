@@ -2341,6 +2341,7 @@ export type Database = {
         Row: {
           call_to_action: string;
           created_at: string;
+          design_path: string | null;
           headline: string;
           id: string;
           is_published: boolean;
@@ -2359,6 +2360,7 @@ export type Database = {
         Insert: {
           call_to_action?: string;
           created_at?: string;
+          design_path?: string | null;
           headline: string;
           id?: string;
           is_published?: boolean;
@@ -2376,6 +2378,7 @@ export type Database = {
         Update: {
           call_to_action?: string;
           created_at?: string;
+          design_path?: string | null;
           headline?: string;
           id?: string;
           is_published?: boolean;
@@ -3708,6 +3711,8 @@ export type Database = {
           ends_on: string | null;
           flyer_id: string | null;
           id: string;
+          image_alt: string | null;
+          image_path: string | null;
           is_active: boolean;
           pages: string;
           starts_on: string;
@@ -3726,6 +3731,8 @@ export type Database = {
           ends_on?: string | null;
           flyer_id?: string | null;
           id?: string;
+          image_alt?: string | null;
+          image_path?: string | null;
           is_active?: boolean;
           pages?: string;
           starts_on?: string;
@@ -3743,6 +3750,8 @@ export type Database = {
           ends_on?: string | null;
           flyer_id?: string | null;
           id?: string;
+          image_alt?: string | null;
+          image_path?: string | null;
           is_active?: boolean;
           pages?: string;
           starts_on?: string;

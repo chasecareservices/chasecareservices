@@ -21,14 +21,19 @@ export type PopupData = {
 /** Remembered for good when the visitor allowed preference storage, else for this visit only. */
 function store() {
   try {
-    return readConsent()?.preferences ? window.localStorage : window.sessionStorage;
+    return readConsent()?.preferences
+      ? window.localStorage
+      : window.sessionStorage;
   } catch {
     return null;
   }
 }
 function seen(key: string) {
   try {
-    return window.localStorage.getItem(key) === "1" || window.sessionStorage.getItem(key) === "1";
+    return (
+      window.localStorage.getItem(key) === "1" ||
+      window.sessionStorage.getItem(key) === "1"
+    );
   } catch {
     return false;
   }
@@ -77,7 +82,9 @@ export function SitePopup({ popup }: { popup: PopupData }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key === "Tab" && dialog.current) {
-        const items = [...dialog.current.querySelectorAll<HTMLElement>("a[href], button")];
+        const items = [
+          ...dialog.current.querySelectorAll<HTMLElement>("a[href], button"),
+        ];
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -97,8 +104,17 @@ export function SitePopup({ popup }: { popup: PopupData }) {
   if (!open) return null;
   const external = popup.button_href?.startsWith("https://");
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="site-popup-title" className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <div
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="site-popup-title"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      >
         <button
           type="button"
           onClick={close}
@@ -106,32 +122,62 @@ export function SitePopup({ popup }: { popup: PopupData }) {
           aria-label="Close"
           className="absolute top-3 right-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-brand-900 shadow ring-1 ring-brand-100 hover:bg-brand-50"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
         {popup.image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={popup.image.src} alt={popup.image.alt} width={540} height={540} className="mx-auto max-h-[45vh] w-auto max-w-full bg-brand-50 object-contain" />
+          <img
+            src={popup.image.src}
+            alt={popup.image.alt}
+            width={540}
+            height={540}
+            className="mx-auto max-h-[45vh] w-auto max-w-full bg-brand-50 object-contain"
+          />
         )}
         <div className="p-6">
-          <h2 id="site-popup-title" className="pr-10 text-2xl font-bold text-brand-900">
+          <h2
+            id="site-popup-title"
+            className="pr-10 text-2xl font-bold text-brand-900"
+          >
             {popup.title}
           </h2>
           {popup.body && <p className="mt-2 text-ink">{popup.body}</p>}
           <div className="mt-5 flex flex-wrap gap-3">
-            {popup.button_label && popup.button_href && (
-              external ? (
-                <a href={popup.button_href} onClick={close} rel="noopener" className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 font-semibold text-white hover:bg-brand-700">
+            {popup.button_label &&
+              popup.button_href &&
+              (external ? (
+                <a
+                  href={popup.button_href}
+                  onClick={close}
+                  rel="noopener"
+                  className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 font-semibold text-white hover:bg-brand-700"
+                >
                   {popup.button_label}
                 </a>
               ) : (
-                <Link href={popup.button_href} onClick={close} className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 font-semibold text-white hover:bg-brand-700">
+                <Link
+                  href={popup.button_href}
+                  onClick={close}
+                  className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 font-semibold text-white hover:bg-brand-700"
+                >
                   {popup.button_label}
                 </Link>
-              )
-            )}
-            <button type="button" onClick={close} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-brand-700 underline">
+              ))}
+            <button
+              type="button"
+              onClick={close}
+              className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-brand-700 underline"
+            >
               No thanks
             </button>
           </div>
