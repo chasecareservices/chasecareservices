@@ -18,6 +18,7 @@ describe("visitor statistics", () => {
       "/family/reports",
       "/learn/x",
       "/api/cron",
+      "/assess/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
     ])
       expect(analyticsPath(p)).toBeNull();
   });

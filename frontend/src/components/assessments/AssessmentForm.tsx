@@ -5,7 +5,7 @@ import { SignaturePad } from "./SignaturePad";
 import { QUESTION_TYPES, missingRequired, progress, type Answer, type Answers, type Question, type Section } from "@/lib/assessments";
 
 type SaveDraft = (id: string, answers: Answers) => Promise<{ savedAt: string } | { error: string }>;
-type Submit = (id: string, answers: Answers, nurse: string, familyName: string, family: string) => Promise<{ error: string } | undefined>;
+type Submit = (id: string, answers: Answers, nurse: string, familyName: string, family: string, assessorName?: string) => Promise<{ error: string } | undefined>;
 
 const field = "mt-1 block w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200";
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
@@ -71,6 +71,7 @@ export function AssessmentForm({
   updatedAt,
   saveDraft,
   submit,
+  askName = false,
 }: {
   sections: Section[];
   initialAnswers: Answers;
@@ -79,12 +80,15 @@ export function AssessmentForm({
   updatedAt?: string;
   saveDraft?: SaveDraft;
   submit?: Submit;
+  /** Opened from a link (no sign-in): the assessor types their name before sending. */
+  askName?: boolean;
 }) {
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const [status, setStatus] = useState<{ kind: "idle" | "saving" | "saved" | "offline" | "error"; text?: string }>({ kind: "idle" });
   const [nurseSig, setNurseSig] = useState("");
   const [familySig, setFamilySig] = useState("");
   const [familyName, setFamilyName] = useState("");
+  const [assessorName, setAssessorName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showMissing, setShowMissing] = useState(false);
   const [sending, startSend] = useTransition();
@@ -242,7 +246,13 @@ export function AssessmentForm({
               </button>
             </p>
           )}
-          <SignaturePad label="Nurse's signature" onChange={setNurseSig} />
+          {askName && (
+            <label className="block font-semibold text-brand-900">
+              Your full name
+              <input className={field} maxLength={120} autoComplete="name" value={assessorName} onChange={(e) => setAssessorName(e.target.value)} />
+            </label>
+          )}
+          <SignaturePad label={askName ? "Your signature" : "Nurse's signature"} onChange={setNurseSig} />
           <div>
             <label className="block font-semibold text-brand-900">
               Family member&apos;s name <span className="font-normal text-muted">(if they sign)</span>
@@ -267,11 +277,12 @@ export function AssessmentForm({
                 document.getElementById(`q-${missing[0].question.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
                 return;
               }
-              if (!nurseSig) return setError("Please sign in the nurse's box.");
+              if (askName && assessorName.trim().length < 2) return setError("Please enter your full name.");
+              if (!nurseSig) return setError(askName ? "Please sign in your box." : "Please sign in the nurse's box.");
               if (familySig && !familyName.trim()) return setError("Enter the name of the family member who signed.");
               startSend(async () => {
                 try {
-                  const r = await submit(assessmentId, answers, nurseSig, familyName, familySig);
+                  const r = await submit(assessmentId, answers, nurseSig, familyName, familySig, askName ? assessorName : undefined);
                   if (r?.error) setError(r.error);
                   else
                     try {

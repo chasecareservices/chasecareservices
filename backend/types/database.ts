@@ -163,6 +163,7 @@ export type Database = {
           approved_at: string | null;
           approved_by: string | null;
           assessor_id: string | null;
+          assessor_name: string | null;
           client_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -170,6 +171,8 @@ export type Database = {
           family_signature: string | null;
           family_signer_name: string | null;
           id: string;
+          link_expires_at: string | null;
+          link_token: string | null;
           nurse_signature: string | null;
           office_notes: string | null;
           person_name: string;
@@ -191,6 +194,7 @@ export type Database = {
           approved_at?: string | null;
           approved_by?: string | null;
           assessor_id?: string | null;
+          assessor_name?: string | null;
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -198,6 +202,8 @@ export type Database = {
           family_signature?: string | null;
           family_signer_name?: string | null;
           id?: string;
+          link_expires_at?: string | null;
+          link_token?: string | null;
           nurse_signature?: string | null;
           office_notes?: string | null;
           person_name: string;
@@ -218,6 +224,7 @@ export type Database = {
           approved_at?: string | null;
           approved_by?: string | null;
           assessor_id?: string | null;
+          assessor_name?: string | null;
           client_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -225,6 +232,8 @@ export type Database = {
           family_signature?: string | null;
           family_signer_name?: string | null;
           id?: string;
+          link_expires_at?: string | null;
+          link_token?: string | null;
           nurse_signature?: string | null;
           office_notes?: string | null;
           person_name?: string;
@@ -4322,6 +4331,7 @@ export type Database = {
       };
       worker_profiles: {
         Row: {
+          does_assessments: boolean;
           gender: string | null;
           home_area: string | null;
           home_lat: number | null;
@@ -4337,6 +4347,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          does_assessments?: boolean;
           gender?: string | null;
           home_area?: string | null;
           home_lat?: number | null;
@@ -4351,6 +4362,7 @@ export type Database = {
           worker_id: string;
         };
         Update: {
+          does_assessments?: boolean;
           gender?: string | null;
           home_area?: string | null;
           home_lat?: number | null;
@@ -4467,6 +4479,21 @@ export type Database = {
         Returns: number;
       };
       apply_retention: { Args: Record<PropertyKey, never>; Returns: Json };
+      assessment_by_link: {
+        Args: { token: string };
+        Returns: {
+          answers: Json;
+          id: string;
+          office_notes: string;
+          person_name: string;
+          sections: Json;
+          status: string;
+          template_name: string;
+          updated_at: string;
+          visit_address: string;
+          visit_at: string;
+        }[];
+      };
       assessments_to_review: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -4720,6 +4747,14 @@ export type Database = {
           scenario: string;
         }[];
       };
+      list_assessors: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          full_name: string;
+          id: string;
+          is_active: boolean;
+        }[];
+      };
       list_care_workers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -4875,6 +4910,10 @@ export type Database = {
         Args: { answers: Json; assessment: string };
         Returns: string;
       };
+      save_assessment_by_link: {
+        Args: { answers: Json; token: string };
+        Returns: string;
+      };
       search_site: {
         Args: { max_results?: number; query: string };
         Returns: {
@@ -4917,6 +4956,16 @@ export type Database = {
           family_signature?: string;
           family_signer_name?: string;
           nurse_signature: string;
+        };
+        Returns: string;
+      };
+      submit_assessment_by_link: {
+        Args: {
+          assessor_name: string;
+          assessor_signature: string;
+          family_signature?: string;
+          family_signer_name?: string;
+          token: string;
         };
         Returns: string;
       };

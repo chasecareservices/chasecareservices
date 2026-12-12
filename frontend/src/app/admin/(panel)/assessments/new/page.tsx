@@ -9,12 +9,21 @@ export const metadata = { title: "Book an assessment visit" };
 
 const UUID = /^[0-9a-f-]{36}$/;
 
-export default async function BookAssessmentPage({ searchParams }: { searchParams: Promise<{ enquiry?: string; client?: string }> }) {
+export default async function BookAssessmentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ enquiry?: string; client?: string }>;
+}) {
   const { enquiry, client } = await searchParams;
   const staff = await requirePermission("clients.edit");
   const [{ data: templates }, { data: workers }] = await Promise.all([
-    staff.supabase.from("assessment_templates").select("id, name, service").eq("kind", "assessment").eq("is_active", true).order("name"),
-    staff.supabase.rpc("list_care_workers"),
+    staff.supabase
+      .from("assessment_templates")
+      .select("id, name, service")
+      .eq("kind", "assessment")
+      .eq("is_active", true)
+      .order("name"),
+    staff.supabase.rpc("list_assessors"),
   ]);
 
   let personName = "";
@@ -23,17 +32,41 @@ export default async function BookAssessmentPage({ searchParams }: { searchParam
   let clientId = "";
   let from: { label: string; href: string } | null = null;
   if (enquiry && UUID.test(enquiry)) {
-    const { data: e } = await staff.supabase.from("enquiries").select("id, full_name, payload").eq("id", enquiry).maybeSingle();
+    const { data: e } = await staff.supabase
+      .from("enquiries")
+      .select("id, full_name, payload")
+      .eq("id", enquiry)
+      .maybeSingle();
     if (e) {
-      const p = (e.payload && typeof e.payload === "object" && !Array.isArray(e.payload) ? e.payload : {}) as Record<string, unknown>;
-      const s = (k: string) => (typeof p[k] === "string" ? (p[k] as string).trim() : "");
-      personName = s("care_recipient_name") || (s("who_needs_care") === "Myself" ? e.full_name : "");
-      address = [s("care_address"), s("digital_address"), s("care_recipient_location")].filter(Boolean).join(", ");
+      const p = (
+        e.payload && typeof e.payload === "object" && !Array.isArray(e.payload)
+          ? e.payload
+          : {}
+      ) as Record<string, unknown>;
+      const s = (k: string) =>
+        typeof p[k] === "string" ? (p[k] as string).trim() : "";
+      personName =
+        s("care_recipient_name") ||
+        (s("who_needs_care") === "Myself" ? e.full_name : "");
+      address = [
+        s("care_address"),
+        s("digital_address"),
+        s("care_recipient_location"),
+      ]
+        .filter(Boolean)
+        .join(", ");
       enquiryId = e.id;
-      from = { label: `the request from ${e.full_name}`, href: `/admin/enquiries/${e.id}` };
+      from = {
+        label: `the request from ${e.full_name}`,
+        href: `/admin/enquiries/${e.id}`,
+      };
     }
   } else if (client && UUID.test(client)) {
-    const { data: c } = await staff.supabase.from("care_clients").select("id, full_name, address, digital_address").eq("id", client).maybeSingle();
+    const { data: c } = await staff.supabase
+      .from("care_clients")
+      .select("id, full_name, address, digital_address")
+      .eq("id", client)
+      .maybeSingle();
     if (c) {
       personName = c.full_name;
       address = [c.address, c.digital_address].filter(Boolean).join(", ");
@@ -49,13 +82,31 @@ export default async function BookAssessmentPage({ searchParams }: { searchParam
     <>
       <PageHeader
         title={clientId ? "Book a reassessment" : "Book an assessment visit"}
-        intro={from ? <>For <Link href={from.href} className="font-semibold text-brand-700 underline">{from.label}</Link>. The nurse gets a notification on her phone.</> : "The nurse gets a notification on her phone."}
+        intro={
+          from ? (
+            <>
+              For{" "}
+              <Link
+                href={from.href}
+                className="font-semibold text-brand-700 underline"
+              >
+                {from.label}
+              </Link>
+              . You then send the assessor the form by link, or they get it in the care worker app.
+            </>
+          ) : (
+            "You then send the assessor the form by link, or they get it in the care worker app."
+          )
+        }
       />
       {!templates?.length ? (
         <Card>
           <p className="text-sm">
             There is no assessment form in use yet.{" "}
-            <Link href="/admin/assessments/templates" className="font-semibold text-brand-700 underline">
+            <Link
+              href="/admin/assessments/templates"
+              className="font-semibold text-brand-700 underline"
+            >
               Set up a template first
             </Link>
             .
@@ -69,7 +120,13 @@ export default async function BookAssessmentPage({ searchParams }: { searchParam
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm font-medium text-brand-900">
                 Person to be assessed
-                <input name="person_name" required maxLength={120} defaultValue={personName} className={adminInput} />
+                <input
+                  name="person_name"
+                  required
+                  maxLength={120}
+                  defaultValue={personName}
+                  className={adminInput}
+                />
               </label>
               <label className="text-sm font-medium text-brand-900">
                 Assessment form
@@ -89,36 +146,67 @@ export default async function BookAssessmentPage({ searchParams }: { searchParam
                 </select>
               </label>
               <label className="text-sm font-medium text-brand-900">
-                Nurse
-                <select name="assessor_id" required className={adminInput} defaultValue="">
-                  <option value="" disabled>
-                    Choose…
-                  </option>
-                  {nurses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.full_name}
-                    </option>
-                  ))}
+                How the assessor gets the form
+                <select name="assessor_id" required className={adminInput} defaultValue={nurses.length === 1 ? nurses[0].id : "link"}>
+                  <option value="link">Send a link (no password; they enter their name)</option>
+                  {nurses.length > 0 && (
+                    <optgroup label="In the care worker app">
+                      {nurses.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.full_name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
-                {!nurses.length && <span className="mt-1 block text-xs text-muted">Nurses need a care worker login first (Care workers page).</span>}
+                <span className="mt-1 block text-xs font-normal text-muted">
+                  With a link, you send it by WhatsApp or email after booking. The app list shows people marked as assessors in{" "}
+                  <Link href="/admin/care-workers" className="font-semibold text-brand-700 underline">
+                    Care workers
+                  </Link>
+                  .
+                </span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-sm font-medium text-brand-900">
                   Date
-                  <input type="date" name="visit_date" required min={today} className={adminInput} />
+                  <input
+                    type="date"
+                    name="visit_date"
+                    required
+                    min={today}
+                    className={adminInput}
+                  />
                 </label>
                 <label className="text-sm font-medium text-brand-900">
                   Time (Ghana)
-                  <input type="time" name="visit_time" required defaultValue="10:00" className={adminInput} />
+                  <input
+                    type="time"
+                    name="visit_time"
+                    required
+                    defaultValue="10:00"
+                    className={adminInput}
+                  />
                 </label>
               </div>
               <label className="text-sm font-medium text-brand-900 md:col-span-2">
                 Address for the visit
-                <input name="visit_address" maxLength={300} defaultValue={address} className={adminInput} />
+                <input
+                  name="visit_address"
+                  maxLength={300}
+                  defaultValue={address}
+                  className={adminInput}
+                />
               </label>
               <label className="text-sm font-medium text-brand-900 md:col-span-2">
                 Note for the nurse (optional)
-                <textarea name="office_notes" rows={3} maxLength={2000} className={adminInput} placeholder="e.g. Ask for the daughter, Ama, at the gate." />
+                <textarea
+                  name="office_notes"
+                  rows={3}
+                  maxLength={2000}
+                  className={adminInput}
+                  placeholder="e.g. Ask for the daughter, Ama, at the gate."
+                />
               </label>
             </div>
           </Card>
