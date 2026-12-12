@@ -142,12 +142,12 @@ export async function notifyAssessmentSubmitted(id: string) {
   if (!admin) return;
   const { data: a } = await admin
     .from("care_assessments")
-    .select("id, person_name, template_name, submitted_at, status, nurse:profiles!care_assessments_assessor_id_fkey(full_name)")
+    .select("id, person_name, template_name, submitted_at, status, assessor_name, nurse:profiles!care_assessments_assessor_id_fkey(full_name)")
     .eq("id", id)
     .maybeSingle();
   if (!a || a.status !== "submitted" || !a.submitted_at) return;
   const to = await recipients(admin, [ALERT_TOPICS.careConcerns]);
-  const nurse = (a.nurse as { full_name: string | null } | null)?.full_name ?? "The nurse";
+  const nurse = a.assessor_name ? `${a.assessor_name} (by link)` : ((a.nurse as { full_name: string | null } | null)?.full_name ?? "The nurse");
   await sendEmail({ to, ...assessmentAlert({ ...a, submitted_at: a.submitted_at, nurse_name: nurse }, await siteUrl()) });
 }
 

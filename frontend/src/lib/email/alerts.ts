@@ -194,6 +194,21 @@ export function assessmentAlert(r: { id: string; person_name: string; template_n
   return { subject: `Assessment to review — ${r.person_name}`, html, text };
 }
 
+/** To the assessor: the link to the visit form (name and time only, no health details). */
+export function assessmentLinkEmail(p: { person_name: string; visit_at: string | null; url: string; expires_at: string; organisation: string }) {
+  const when = p.visit_at ? new Date(p.visit_at).toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Accra" }) : "To be arranged";
+  const { html, text } = layout(
+    `Assessment visit form for ${p.person_name}`,
+    [
+      ["Visit", when],
+      ["Link works until", new Date(p.expires_at).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "Africa/Accra" })],
+    ],
+    { label: "Open the assessment form", href: p.url },
+    `Open it on your phone at the visit. Enter your name, fill in the form with the family, sign and send it to the office. No password is needed, so please don't forward this email. Sent by ${p.organisation}.`,
+  );
+  return { subject: `Assessment visit form — ${p.person_name}`, html, text };
+}
+
 /** To the family member: an agreement is ready to sign (no fees or health details in the email). */
 export function agreementSentEmail(p: { id: string; first_name: string; client_name: string; title: string }, siteUrl: string) {
   return {

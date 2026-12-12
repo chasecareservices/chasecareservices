@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
+  emailAssessmentLink,
   linkAssessmentClient,
+  makeAssessmentLink,
   rebookAssessment,
+  stopAssessmentLink,
   reviewAssessment,
   saveOfficeAnswers,
   startCarePlan,
@@ -18,6 +21,9 @@ import {
   formatDateTime,
 } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/session";
+import { CopyLink } from "@/components/flyers/CopyLink";
+import { assessmentLinkUrl, linkMessage } from "@/lib/assessment-link";
+import { siteUrl } from "@/lib/email/notify";
 import {
   answerText,
   cleanAnswers,
@@ -35,6 +41,12 @@ const SAVED: Record<string, string> = {
   return: "Sent back to the nurse with your note.",
   cancel: "Assessment cancelled.",
   linked: "Linked to the client record.",
+  "booked-link": "Visit booked. Now send the link to the assessor (below).",
+  "rebooked-link": "Visit changed. Send the link to the assessor (below) if they don't have it yet.",
+  "return-link": "Sent back with your note. The old link no longer works: send the new link below to the assessor.",
+  link: "New link made. Any old link no longer works.",
+  "link-off": "Link turned off.",
+  "link-emailed": "Link emailed.",
 };
 
 const ghanaParts = (iso: string | null) =>
@@ -67,6 +79,7 @@ export default async function AssessmentPage({
   const answers = cleanAnswers(sections, a.answers);
   const missing = missingRequired(sections, answers);
   const canEdit = staff.can("clients.edit");
+  const linkUrl = a.link_token ? assessmentLinkUrl(await siteUrl(), a.link_token) : null;
   const editing =
     canEdit &&
     edit === "1" &&
@@ -248,7 +261,14 @@ export default async function AssessmentPage({
             <dl className="space-y-2 text-sm">
               <div>
                 <dt className="text-muted">Assessor</dt>
-                <dd>{name(a.assessor) ?? "—"}</dd>
+                <dd>
+                  {name(a.assessor) ??
+                    (a.assessor_name
+                      ? `${a.assessor_name} (by link)`
+                      : a.link_token
+                        ? "By link (they enter their name)"
+                        : "—")}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted">When</dt>
@@ -287,6 +307,52 @@ export default async function AssessmentPage({
             </dl>
           </Card>
 
+          {canEdit && ["booked", "in_progress"].includes(a.status) && !a.assessor_id && (
+            <section id="link" className="scroll-mt-24">
+              <Card title="Link for the assessor">
+                {a.link_token && linkUrl ? (
+                  <div className="space-y-4 text-sm">
+                    <p>
+                      The assessor opens this on their phone, enters their name, fills in the form and sends it to you. No password is needed, so send it only to them. It works until{" "}
+                      {a.link_expires_at ? formatDateTime(a.link_expires_at) : "—"} and stops once the form is sent.
+                    </p>
+                    <CopyLink url={linkUrl} label="Link" />
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(linkMessage({ personName: a.person_name, visitAt: a.visit_at, url: linkUrl }))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center rounded-full bg-[#1f7a3d] px-4 font-semibold text-white hover:bg-[#17612f]"
+                    >
+                      Send on WhatsApp
+                    </a>
+                    <ActionForm action={emailAssessmentLink} submitLabel="Email the link" inline secondary>
+                      <input type="hidden" name="id" value={a.id} />
+                      <label className="block font-medium text-brand-900">
+                        Or email it to
+                        <input type="email" name="to" required maxLength={254} autoComplete="off" className={adminInput} />
+                      </label>
+                    </ActionForm>
+                    <div className="flex flex-wrap gap-3 border-t border-gray-100 pt-3">
+                      <ActionForm action={makeAssessmentLink} submitLabel="Make a new link" inline secondary confirm="Make a new link? The old one will stop working.">
+                        <input type="hidden" name="id" value={a.id} />
+                      </ActionForm>
+                      <ActionForm action={stopAssessmentLink} submitLabel="Turn the link off" inline secondary confirm="Turn the link off? The assessor won't be able to open the form.">
+                        <input type="hidden" name="id" value={a.id} />
+                      </ActionForm>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 text-sm">
+                    <p>There is no working link. Make one to send the form to the assessor by WhatsApp or email. They won&apos;t need a password.</p>
+                    <ActionForm action={makeAssessmentLink} submitLabel="Make a link" inline>
+                      <input type="hidden" name="id" value={a.id} />
+                    </ActionForm>
+                  </div>
+                )}
+              </Card>
+            </section>
+          )}
+
           {(a.nurse_signature || a.family_signature) && (
             <Card title="Signatures">
               <div className="space-y-4 text-sm">
@@ -295,11 +361,12 @@ export default async function AssessmentPage({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={a.nurse_signature}
-                      alt={`Signature of ${name(a.submitter) ?? "the nurse"}`}
+                      alt={`Signature of ${name(a.submitter) ?? a.assessor_name ?? "the assessor"}`}
                       className="h-24 w-full rounded-lg bg-white object-contain ring-1 ring-gray-200"
                     />
                     <figcaption className="mt-1 text-muted">
-                      Nurse: {name(a.submitter) ?? name(a.assessor)}
+                      Assessor:{" "}
+                      {name(a.submitter) ?? a.assessor_name ?? name(a.assessor)}
                     </figcaption>
                   </figure>
                 )}
@@ -547,9 +614,10 @@ export default async function AssessmentPage({
                   Assessor
                   <select
                     name="assessor_id"
-                    defaultValue={a.assessor_id ?? ""}
+                    defaultValue={a.assessor_id ?? "link"}
                     className={adminInput}
                   >
+                    <option value="link">Send a link (no password)</option>
                     {a.assessor_id &&
                       !(workers ?? []).some((w) => w.id === a.assessor_id) && (
                         <option value={a.assessor_id}>

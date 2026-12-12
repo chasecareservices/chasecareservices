@@ -25,7 +25,7 @@ export default async function AssessmentsPage({
   const { data: rows } = await staff.supabase
     .from("care_assessments")
     .select(
-      "id, person_name, template_name, status, visit_at, submitted_at, assessor:profiles!care_assessments_assessor_id_fkey(full_name)",
+      "id, person_name, template_name, status, visit_at, submitted_at, assessor_name, link_token, assessor:profiles!care_assessments_assessor_id_fkey(full_name)",
     )
     .order("visit_at", { ascending: false, nullsFirst: true })
     .limit(300);
@@ -148,9 +148,14 @@ export default async function AssessmentsPage({
         ) : (
           <ul className="divide-y divide-gray-100">
             {list.map((r) => {
-              const nurse = (
-                r.assessor as unknown as { full_name: string } | null
-              )?.full_name;
+              const nurse =
+                (r.assessor as unknown as { full_name: string } | null)
+                  ?.full_name ??
+                (r.assessor_name
+                  ? `${r.assessor_name} (by link)`
+                  : r.link_token
+                    ? "by link"
+                    : undefined);
               return (
                 <li key={r.id}>
                   <Link

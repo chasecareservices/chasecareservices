@@ -92,10 +92,10 @@ export default async function BookAssessmentPage({
               >
                 {from.label}
               </Link>
-              . The assessor gets a notification on their phone.
+              . You then send the assessor the form by link, or they get it in the care worker app.
             </>
           ) : (
-            "The assessor gets a notification on their phone."
+            "You then send the assessor the form by link, or they get it in the care worker app."
           )
         }
       />
@@ -146,39 +146,26 @@ export default async function BookAssessmentPage({
                 </select>
               </label>
               <label className="text-sm font-medium text-brand-900">
-                Assessor
-                <select
-                  name="assessor_id"
-                  required
-                  className={adminInput}
-                  defaultValue={nurses.length === 1 ? nurses[0].id : ""}
-                >
-                  <option value="" disabled>
-                    Choose…
-                  </option>
-                  {nurses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.full_name}
-                    </option>
-                  ))}
+                How the assessor gets the form
+                <select name="assessor_id" required className={adminInput} defaultValue={nurses.length === 1 ? nurses[0].id : "link"}>
+                  <option value="link">Send a link (no password; they enter their name)</option>
+                  {nurses.length > 0 && (
+                    <optgroup label="In the care worker app">
+                      {nurses.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.full_name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
-                {!nurses.length ? (
-                  <span className="mt-1 block text-xs font-normal text-muted">
-                    No one is set up to do assessments yet. Open their page in{" "}
-                    <Link
-                      href="/admin/care-workers"
-                      className="font-semibold text-brand-700 underline"
-                    >
-                      Care workers
-                    </Link>{" "}
-                    and tick “Does assessment visits”.
-                  </span>
-                ) : (
-                  <span className="mt-1 block text-xs font-normal text-muted">
-                    Only people marked as assessors on the Care workers page are
-                    listed.
-                  </span>
-                )}
+                <span className="mt-1 block text-xs font-normal text-muted">
+                  With a link, you send it by WhatsApp or email after booking. The app list shows people marked as assessors in{" "}
+                  <Link href="/admin/care-workers" className="font-semibold text-brand-700 underline">
+                    Care workers
+                  </Link>
+                  .
+                </span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-sm font-medium text-brand-900">

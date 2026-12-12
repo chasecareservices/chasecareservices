@@ -12,6 +12,13 @@ import {
   type Section,
 } from "@/lib/assessments";
 import { buildCarePlan } from "@/lib/care-plan-builder";
+import { assessmentLinkUrl, linkExpiry } from "@/lib/assessment-link";
+import { newLinkToken } from "@/lib/assessment-link.server";
+import { getSiteSettings } from "@/lib/content";
+import { assessmentLinkEmail } from "@/lib/email/alerts";
+import { siteUrl } from "@/lib/email/notify";
+import { sendEmail } from "@/lib/email/send";
+import { cleanEmail } from "@/lib/newsletter";
 import { sendPush } from "@/lib/push";
 import {
   assessmentBookedMessage,
@@ -122,7 +129,9 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
   if (personName.length < 2)
     return { error: "Enter the name of the person to be assessed." };
   if (!UUID.test(templateId)) return { error: "Choose the assessment form." };
-  if (!UUID.test(assessorId)) return { error: "Choose the assessor." };
+  const byLink = assessorId === "link";
+  if (!byLink && !UUID.test(assessorId))
+    return { error: "Choose the assessor, or choose to send a link." };
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
@@ -152,7 +161,8 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
       service: t.service,
       sections: t.sections,
       person_name: personName,
-      assessor_id: assessorId,
+      assessor_id: byLink ? null : assessorId,
+      ...(byLink ? { link_token: newLinkToken(), link_expires_at: linkExpiry(visitAt.toISOString()) } : {}),
       visit_at: visitAt.toISOString(),
       visit_address: str(formData, "visit_address", 300) || null,
       enquiry_id: UUID.test(enquiryId) ? enquiryId : null,
@@ -179,6 +189,10 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
       .eq("id", enquiryId)
       .eq("status", "new");
   }
+  if (byLink) {
+    revalidatePath("/admin", "layout");
+    redirect(`/admin/assessments/${data.id}?saved=booked-link#link`);
+  }
   await sendPush(
     [assessorId],
     "worker",
@@ -187,6 +201,62 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/assessments/${data.id}?saved=booked`);
+}
+
+// ---------- Links for the assessor (no password) ----------
+
+async function linkVisit(staff: Awaited<ReturnType<typeof requirePermission>>, id: string) {
+  if (!UUID.test(id)) return null;
+  const { data } = await staff.supabase.from("care_assessments").select("id, status, person_name, visit_at, link_token, link_expires_at").eq("id", id).maybeSingle();
+  return data;
+}
+
+/** Makes a link (or a new one, which stops the old one working). */
+export async function makeAssessmentLink(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  const a = await linkVisit(staff, id);
+  if (!a) return { error: "This assessment could not be found." };
+  if (!["booked", "in_progress"].includes(a.status)) return { error: "A link can only be made while the visit is still to be done." };
+  const { error } = await staff.supabase.from("care_assessments").update({ link_token: newLinkToken(), link_expires_at: linkExpiry(a.visit_at) }).eq("id", id);
+  if (error) return { error: "The link could not be made. Please try again." };
+  revalidatePath(`/admin/assessments/${id}`);
+  redirect(`/admin/assessments/${id}?saved=link#link`);
+}
+
+/** Turns the link off. */
+export async function stopAssessmentLink(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  if (!UUID.test(id)) return { error: "This assessment could not be found." };
+  const { error } = await staff.supabase.from("care_assessments").update({ link_token: null, link_expires_at: null }).eq("id", id);
+  if (error) return { error: "The link could not be turned off. Please try again." };
+  revalidatePath(`/admin/assessments/${id}`);
+  redirect(`/admin/assessments/${id}?saved=link-off#link`);
+}
+
+/** Emails the link to the assessor. */
+export async function emailAssessmentLink(formData: FormData): Promise<Result> {
+  const staff = await requirePermission("clients.edit");
+  const id = String(formData.get("id") ?? "");
+  const to = cleanEmail(str(formData, "to", 254));
+  if (!to) return { error: "Enter a valid email address." };
+  const a = await linkVisit(staff, id);
+  if (!a?.link_token || !a.link_expires_at || !["booked", "in_progress"].includes(a.status)) return { error: "Make a link first." };
+  const [site, settings] = await Promise.all([siteUrl(), getSiteSettings()]);
+  const res = await sendEmail({
+    to: [to],
+    ...assessmentLinkEmail({
+      person_name: a.person_name,
+      visit_at: a.visit_at,
+      url: assessmentLinkUrl(site, a.link_token),
+      expires_at: a.link_expires_at,
+      organisation: settings.organisation_name || "Chase Care Services",
+    }),
+  });
+  if (res.reason === "not-configured") return { error: "Email isn't set up yet. Copy the link or send it on WhatsApp instead." };
+  if (!res.sent) return { error: "The email could not be sent. Please check the address and try again." };
+  redirect(`/admin/assessments/${id}?saved=link-emailed#link`);
 }
 
 // ---------- Office: filling in, reviewing ----------
@@ -270,9 +340,15 @@ export async function reviewAssessment(formData: FormData): Promise<Result> {
       return {
         error: "Write a note for the nurse saying what needs changing.",
       };
+    // A visit done by link gets a new link, to send back to the assessor.
+    const relink = !a.assessor_id;
     const { error } = await staff.supabase
       .from("care_assessments")
-      .update({ status: "in_progress", office_notes: note })
+      .update({
+        status: "in_progress",
+        office_notes: note,
+        ...(relink ? { link_token: newLinkToken(), link_expires_at: linkExpiry(null) } : {}),
+      })
       .eq("id", id);
     if (error)
       return {
@@ -280,6 +356,10 @@ export async function reviewAssessment(formData: FormData): Promise<Result> {
       };
     if (a.assessor_id)
       await sendPush([a.assessor_id], "worker", assessmentReturnedMessage());
+    else {
+      revalidatePath("/admin", "layout");
+      redirect(`/admin/assessments/${id}?saved=return-link#link`);
+    }
   } else if (decision === "cancel") {
     if (a.status === "approved" || a.status === "cancelled")
       return { error: "This assessment can no longer be cancelled." };
@@ -306,7 +386,8 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
   const assessorId = String(formData.get("assessor_id") ?? "");
   const date = String(formData.get("visit_date") ?? "");
   const time = String(formData.get("visit_time") ?? "");
-  if (!UUID.test(assessorId)) return { error: "Choose the assessor." };
+  const byLink = assessorId === "link";
+  if (!byLink && !UUID.test(assessorId)) return { error: "Choose the assessor." };
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
@@ -315,7 +396,7 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
   const visitAt = new Date(`${date}T${time}:00Z`).toISOString();
   const { data: a } = await staff.supabase
     .from("care_assessments")
-    .select("status, assessor_id, visit_at")
+    .select("status, assessor_id, visit_at, link_token")
     .eq("id", id)
     .maybeSingle();
   if (!a || !["booked", "in_progress"].includes(a.status))
@@ -323,7 +404,8 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
   const { error } = await staff.supabase
     .from("care_assessments")
     .update({
-      assessor_id: assessorId,
+      assessor_id: byLink ? null : assessorId,
+      ...(byLink && !a.link_token ? { link_token: newLinkToken(), link_expires_at: linkExpiry(visitAt) } : {}),
       visit_at: visitAt,
       visit_address: str(formData, "visit_address", 300) || null,
     })
@@ -332,8 +414,12 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
     return { error: NOT_ASSESSOR };
   if (error)
     return { error: "The visit could not be changed. Please try again." };
-  if (assessorId !== a.assessor_id || visitAt !== a.visit_at)
+  if (!byLink && (assessorId !== a.assessor_id || visitAt !== a.visit_at))
     await sendPush([assessorId], "worker", assessmentBookedMessage(visitAt));
+  if (byLink) {
+    revalidatePath("/admin", "layout");
+    redirect(`/admin/assessments/${id}?saved=rebooked-link#link`);
+  }
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/assessments/${id}?saved=rebooked`);

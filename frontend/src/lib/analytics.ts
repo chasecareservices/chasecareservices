@@ -5,7 +5,7 @@
  */
 
 /** Signed-in areas and system addresses: never counted. */
-const PRIVATE = /^\/(admin|portal|family|learn|api)(\/|$)/;
+const PRIVATE = /^\/(admin|portal|family|learn|api|assess)(\/|$)/;
 /** Pages whose last part of the address is someone's private token. */
 const TOKEN_PAGES =
   /^\/(events\/cancel|newsletter\/unsubscribe|newsletter\/confirm)\/[^/]+/;
