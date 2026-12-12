@@ -3,16 +3,35 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/admin/session";
-import { cleanAnswers, isService, missingRequired, toSections, validateSections, type Section } from "@/lib/assessments";
+import {
+  cleanAnswers,
+  isService,
+  missingRequired,
+  toSections,
+  validateSections,
+  type Section,
+} from "@/lib/assessments";
 import { buildCarePlan } from "@/lib/care-plan-builder";
 import { sendPush } from "@/lib/push";
-import { assessmentBookedMessage, assessmentReturnedMessage } from "@/lib/push-messages";
+import {
+  assessmentBookedMessage,
+  assessmentReturnedMessage,
+} from "@/lib/push-messages";
 
 type Result = { error: string } | undefined;
 const UUID = /^[0-9a-f-]{36}$/;
-const str = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
+const str = (f: FormData, k: string, max: number) =>
+  String(f.get(k) ?? "")
+    .trim()
+    .slice(0, max);
 
-const STARTER: Section[] = [{ id: "s_about", title: "About the person", questions: [{ id: "q_name", label: "Preferred name", type: "short" }] }];
+const STARTER: Section[] = [
+  {
+    id: "s_about",
+    title: "About the person",
+    questions: [{ id: "q_name", label: "Preferred name", type: "short" }],
+  },
+];
 
 // ---------- Templates ----------
 
@@ -25,16 +44,28 @@ export async function createTemplate(formData: FormData): Promise<Result> {
   const copyFrom = String(formData.get("copy_from") ?? "");
   let sections = STARTER;
   if (UUID.test(copyFrom)) {
-    const { data } = await staff.supabase.from("assessment_templates").select("sections").eq("id", copyFrom).maybeSingle();
+    const { data } = await staff.supabase
+      .from("assessment_templates")
+      .select("sections")
+      .eq("id", copyFrom)
+      .maybeSingle();
     if (data) sections = toSections(data.sections);
   }
   const { data, error } = await staff.supabase
     .from("assessment_templates")
-    .insert({ name, service, kind: "assessment", sections, updated_by: staff.user.id })
+    .insert({
+      name,
+      service,
+      kind: "assessment",
+      sections,
+      updated_by: staff.user.id,
+    })
     .select("id")
     .single();
-  if (error?.code === "23505") return { error: "There is already a template with this name." };
-  if (error || !data) return { error: "The template could not be created. Please try again." };
+  if (error?.code === "23505")
+    return { error: "There is already a template with this name." };
+  if (error || !data)
+    return { error: "The template could not be created. Please try again." };
   revalidatePath("/admin/assessments/templates");
   redirect(`/admin/assessments/templates/${data.id}?saved=new`);
 }
@@ -65,8 +96,10 @@ export async function saveTemplate(formData: FormData): Promise<Result> {
       sections: checked.sections,
     })
     .eq("id", id);
-  if (error?.code === "23505") return { error: "There is already a template with this name." };
-  if (error) return { error: "The template could not be saved. Please try again." };
+  if (error?.code === "23505")
+    return { error: "There is already a template with this name." };
+  if (error)
+    return { error: "The template could not be saved. Please try again." };
   revalidatePath("/admin/assessments", "layout");
   redirect(`/admin/assessments/templates/${id}?saved=1`);
 }
@@ -74,6 +107,9 @@ export async function saveTemplate(formData: FormData): Promise<Result> {
 // ---------- Booking ----------
 
 /** Books an assessment visit: copies the template's questions in, and tells the nurse. */
+const NOT_ASSESSOR =
+  "That person isn't set up to do assessments. Tick “Does assessment visits” on their page in Care workers first.";
+
 export async function bookAssessment(formData: FormData): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const templateId = String(formData.get("template_id") ?? "");
@@ -83,16 +119,29 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
   const personName = str(formData, "person_name", 120);
   const date = String(formData.get("visit_date") ?? "");
   const time = String(formData.get("visit_time") ?? "");
-  if (personName.length < 2) return { error: "Enter the name of the person to be assessed." };
+  if (personName.length < 2)
+    return { error: "Enter the name of the person to be assessed." };
   if (!UUID.test(templateId)) return { error: "Choose the assessment form." };
-  if (!UUID.test(assessorId)) return { error: "Choose the nurse." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "Enter the date and time of the visit." };
+  if (!UUID.test(assessorId)) return { error: "Choose the assessor." };
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+  )
+    return { error: "Enter the date and time of the visit." };
   // Times are entered in Ghana time (GMT, no daylight saving).
   const visitAt = new Date(`${date}T${time}:00Z`);
-  if (Number.isNaN(visitAt.getTime())) return { error: "Enter the date and time of the visit." };
+  if (Number.isNaN(visitAt.getTime()))
+    return { error: "Enter the date and time of the visit." };
 
-  const { data: t } = await staff.supabase.from("assessment_templates").select("id, name, version, service, sections, is_active").eq("id", templateId).maybeSingle();
-  if (!t || !t.is_active) return { error: "That assessment form is no longer available. Choose another." };
+  const { data: t } = await staff.supabase
+    .from("assessment_templates")
+    .select("id, name, version, service, sections, is_active")
+    .eq("id", templateId)
+    .maybeSingle();
+  if (!t || !t.is_active)
+    return {
+      error: "That assessment form is no longer available. Choose another.",
+    };
 
   const { data, error } = await staff.supabase
     .from("care_assessments")
@@ -113,7 +162,10 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
     })
     .select("id")
     .single();
-  if (error || !data) return { error: "The assessment could not be booked. Please try again." };
+  if (error?.code === "23514" && /assessments/.test(error.message))
+    return { error: NOT_ASSESSOR };
+  if (error || !data)
+    return { error: "The assessment could not be booked. Please try again." };
 
   if (UUID.test(enquiryId) && staff.can("enquiries.edit")) {
     await staff.supabase.from("enquiry_notes").insert({
@@ -121,9 +173,17 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
       body: `Assessment visit booked for ${visitAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Accra" })}.`,
       author_id: staff.user.id,
     });
-    await staff.supabase.from("enquiries").update({ status: "in_progress" }).eq("id", enquiryId).eq("status", "new");
+    await staff.supabase
+      .from("enquiries")
+      .update({ status: "in_progress" })
+      .eq("id", enquiryId)
+      .eq("status", "new");
   }
-  await sendPush([assessorId], "worker", assessmentBookedMessage(visitAt.toISOString()));
+  await sendPush(
+    [assessorId],
+    "worker",
+    assessmentBookedMessage(visitAt.toISOString()),
+  );
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/assessments/${data.id}?saved=booked`);
@@ -135,7 +195,11 @@ export async function bookAssessment(formData: FormData): Promise<Result> {
 export async function saveOfficeAnswers(formData: FormData): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const id = String(formData.get("id") ?? "");
-  const { data: a } = await staff.supabase.from("care_assessments").select("sections").eq("id", id).maybeSingle();
+  const { data: a } = await staff.supabase
+    .from("care_assessments")
+    .select("sections")
+    .eq("id", id)
+    .maybeSingle();
   if (!a) return { error: "This assessment could not be found." };
   let raw: unknown;
   try {
@@ -143,8 +207,17 @@ export async function saveOfficeAnswers(formData: FormData): Promise<Result> {
   } catch {
     return { error: "The answers could not be read. Please try again." };
   }
-  const { error } = await staff.supabase.rpc("save_assessment_answers", { assessment: id, answers: cleanAnswers(toSections(a.sections), raw) });
-  if (error) return { error: error.code === "42501" ? "This assessment can no longer be changed." : "The answers could not be saved. Please try again." };
+  const { error } = await staff.supabase.rpc("save_assessment_answers", {
+    assessment: id,
+    answers: cleanAnswers(toSections(a.sections), raw),
+  });
+  if (error)
+    return {
+      error:
+        error.code === "42501"
+          ? "This assessment can no longer be changed."
+          : "The answers could not be saved. Please try again.",
+    };
   redirect(`/admin/assessments/${id}?saved=answers`);
 }
 
@@ -153,29 +226,71 @@ export async function reviewAssessment(formData: FormData): Promise<Result> {
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
   const note = str(formData, "office_notes", 2000) || null;
-  const { data: a } = await staff.supabase.from("care_assessments").select("id, status, sections, answers, assessor_id").eq("id", id).maybeSingle();
+  const { data: a } = await staff.supabase
+    .from("care_assessments")
+    .select("id, status, sections, answers, assessor_id")
+    .eq("id", id)
+    .maybeSingle();
   if (!a) return { error: "This assessment could not be found." };
 
   if (decision === "approve") {
-    if (a.status !== "submitted") return { error: "Only a submitted assessment can be approved." };
-    const missing = missingRequired(toSections(a.sections), cleanAnswers(toSections(a.sections), a.answers));
-    if (missing.length) return { error: `Some required questions are not answered yet: ${missing.slice(0, 3).map((m) => m.question.label).join("; ")}${missing.length > 3 ? "…" : ""}. Fill them in, or send it back to the nurse.` };
+    if (a.status !== "submitted")
+      return { error: "Only a submitted assessment can be approved." };
+    const missing = missingRequired(
+      toSections(a.sections),
+      cleanAnswers(toSections(a.sections), a.answers),
+    );
+    if (missing.length)
+      return {
+        error: `Some required questions are not answered yet: ${missing
+          .slice(0, 3)
+          .map((m) => m.question.label)
+          .join(
+            "; ",
+          )}${missing.length > 3 ? "…" : ""}. Fill them in, or send it back to the nurse.`,
+      };
     const { error } = await staff.supabase
       .from("care_assessments")
-      .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: staff.user.id, ...(note ? { office_notes: note } : {}) })
+      .update({
+        status: "approved",
+        approved_at: new Date().toISOString(),
+        approved_by: staff.user.id,
+        ...(note ? { office_notes: note } : {}),
+      })
       .eq("id", id)
       .eq("status", "submitted");
-    if (error) return { error: "The assessment could not be approved. Please try again." };
+    if (error)
+      return {
+        error: "The assessment could not be approved. Please try again.",
+      };
   } else if (decision === "return") {
-    if (a.status !== "submitted") return { error: "Only a submitted assessment can be sent back." };
-    if (!note) return { error: "Write a note for the nurse saying what needs changing." };
-    const { error } = await staff.supabase.from("care_assessments").update({ status: "in_progress", office_notes: note }).eq("id", id);
-    if (error) return { error: "The assessment could not be sent back. Please try again." };
-    if (a.assessor_id) await sendPush([a.assessor_id], "worker", assessmentReturnedMessage());
+    if (a.status !== "submitted")
+      return { error: "Only a submitted assessment can be sent back." };
+    if (!note)
+      return {
+        error: "Write a note for the nurse saying what needs changing.",
+      };
+    const { error } = await staff.supabase
+      .from("care_assessments")
+      .update({ status: "in_progress", office_notes: note })
+      .eq("id", id);
+    if (error)
+      return {
+        error: "The assessment could not be sent back. Please try again.",
+      };
+    if (a.assessor_id)
+      await sendPush([a.assessor_id], "worker", assessmentReturnedMessage());
   } else if (decision === "cancel") {
-    if (a.status === "approved" || a.status === "cancelled") return { error: "This assessment can no longer be cancelled." };
-    const { error } = await staff.supabase.from("care_assessments").update({ status: "cancelled", ...(note ? { office_notes: note } : {}) }).eq("id", id);
-    if (error) return { error: "The assessment could not be cancelled. Please try again." };
+    if (a.status === "approved" || a.status === "cancelled")
+      return { error: "This assessment can no longer be cancelled." };
+    const { error } = await staff.supabase
+      .from("care_assessments")
+      .update({ status: "cancelled", ...(note ? { office_notes: note } : {}) })
+      .eq("id", id);
+    if (error)
+      return {
+        error: "The assessment could not be cancelled. Please try again.",
+      };
   } else {
     return { error: "Choose what to do." };
   }
@@ -191,17 +306,34 @@ export async function rebookAssessment(formData: FormData): Promise<Result> {
   const assessorId = String(formData.get("assessor_id") ?? "");
   const date = String(formData.get("visit_date") ?? "");
   const time = String(formData.get("visit_time") ?? "");
-  if (!UUID.test(assessorId)) return { error: "Choose the nurse." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: "Enter the date and time of the visit." };
+  if (!UUID.test(assessorId)) return { error: "Choose the assessor." };
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+  )
+    return { error: "Enter the date and time of the visit." };
   const visitAt = new Date(`${date}T${time}:00Z`).toISOString();
-  const { data: a } = await staff.supabase.from("care_assessments").select("status, assessor_id, visit_at").eq("id", id).maybeSingle();
-  if (!a || !["booked", "in_progress"].includes(a.status)) return { error: "This visit can no longer be changed." };
+  const { data: a } = await staff.supabase
+    .from("care_assessments")
+    .select("status, assessor_id, visit_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!a || !["booked", "in_progress"].includes(a.status))
+    return { error: "This visit can no longer be changed." };
   const { error } = await staff.supabase
     .from("care_assessments")
-    .update({ assessor_id: assessorId, visit_at: visitAt, visit_address: str(formData, "visit_address", 300) || null })
+    .update({
+      assessor_id: assessorId,
+      visit_at: visitAt,
+      visit_address: str(formData, "visit_address", 300) || null,
+    })
     .eq("id", id);
-  if (error) return { error: "The visit could not be changed. Please try again." };
-  if (assessorId !== a.assessor_id || visitAt !== a.visit_at) await sendPush([assessorId], "worker", assessmentBookedMessage(visitAt));
+  if (error?.code === "23514" && /assessments/.test(error.message))
+    return { error: NOT_ASSESSOR };
+  if (error)
+    return { error: "The visit could not be changed. Please try again." };
+  if (assessorId !== a.assessor_id || visitAt !== a.visit_at)
+    await sendPush([assessorId], "worker", assessmentBookedMessage(visitAt));
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/assessments/${id}?saved=rebooked`);
@@ -216,7 +348,9 @@ const listLines = (f: FormData, k: string, max: number) =>
     .filter(Boolean)
     .slice(0, max);
 
-export async function createCarePlanTemplate(formData: FormData): Promise<Result> {
+export async function createCarePlanTemplate(
+  formData: FormData,
+): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const name = str(formData, "name", 120);
   const service = String(formData.get("service") ?? "");
@@ -225,7 +359,13 @@ export async function createCarePlanTemplate(formData: FormData): Promise<Result
   const copyFrom = String(formData.get("copy_from") ?? "");
   let base = {};
   if (UUID.test(copyFrom)) {
-    const { data } = await staff.supabase.from("care_plan_templates").select("about_me, goals, visit_tasks, risks, medication_notes, review_months").eq("id", copyFrom).maybeSingle();
+    const { data } = await staff.supabase
+      .from("care_plan_templates")
+      .select(
+        "about_me, goals, visit_tasks, risks, medication_notes, review_months",
+      )
+      .eq("id", copyFrom)
+      .maybeSingle();
     if (data) base = data;
   }
   const { data, error } = await staff.supabase
@@ -233,13 +373,17 @@ export async function createCarePlanTemplate(formData: FormData): Promise<Result
     .insert({ ...base, name, service, updated_by: staff.user.id })
     .select("id")
     .single();
-  if (error?.code === "23505") return { error: "There is already a care plan template with this name." };
-  if (error || !data) return { error: "The template could not be created. Please try again." };
+  if (error?.code === "23505")
+    return { error: "There is already a care plan template with this name." };
+  if (error || !data)
+    return { error: "The template could not be created. Please try again." };
   revalidatePath("/admin/assessments/care-plans");
   redirect(`/admin/assessments/care-plans/${data.id}?saved=new`);
 }
 
-export async function saveCarePlanTemplate(formData: FormData): Promise<Result> {
+export async function saveCarePlanTemplate(
+  formData: FormData,
+): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const id = String(formData.get("id") ?? "");
   if (!UUID.test(id)) return { error: "This template could not be found." };
@@ -250,9 +394,13 @@ export async function saveCarePlanTemplate(formData: FormData): Promise<Result> 
   const goals = listLines(formData, "goals", 15);
   const tasks = listLines(formData, "visit_tasks", 30);
   const tooLong = [...goals, ...tasks].find((t) => t.length > 200);
-  if (tooLong) return { error: `Please shorten “${tooLong.slice(0, 40)}…” to 200 characters or fewer.` };
+  if (tooLong)
+    return {
+      error: `Please shorten “${tooLong.slice(0, 40)}…” to 200 characters or fewer.`,
+    };
   const months = Number(formData.get("review_months"));
-  if (!Number.isInteger(months) || months < 1 || months > 24) return { error: "Choose how often to review the plan (1 to 24 months)." };
+  if (!Number.isInteger(months) || months < 1 || months > 24)
+    return { error: "Choose how often to review the plan (1 to 24 months)." };
   const { error } = await staff.supabase
     .from("care_plan_templates")
     .update({
@@ -268,8 +416,10 @@ export async function saveCarePlanTemplate(formData: FormData): Promise<Result> 
       updated_by: staff.user.id,
     })
     .eq("id", id);
-  if (error?.code === "23505") return { error: "There is already a care plan template with this name." };
-  if (error) return { error: "The template could not be saved. Please try again." };
+  if (error?.code === "23505")
+    return { error: "There is already a care plan template with this name." };
+  if (error)
+    return { error: "The template could not be saved. Please try again." };
   revalidatePath("/admin/assessments", "layout");
   redirect(`/admin/assessments/care-plans/${id}?saved=1`);
 }
@@ -277,13 +427,19 @@ export async function saveCarePlanTemplate(formData: FormData): Promise<Result> 
 // ---------- From an approved assessment to the client ----------
 
 /** Links an approved assessment to an existing client record. */
-export async function linkAssessmentClient(formData: FormData): Promise<Result> {
+export async function linkAssessmentClient(
+  formData: FormData,
+): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const id = String(formData.get("id") ?? "");
   const clientId = String(formData.get("client_id") ?? "");
   if (!UUID.test(clientId)) return { error: "Choose the client." };
-  const { error } = await staff.supabase.from("care_assessments").update({ client_id: clientId }).eq("id", id);
-  if (error) return { error: "The assessment could not be linked. Please try again." };
+  const { error } = await staff.supabase
+    .from("care_assessments")
+    .update({ client_id: clientId })
+    .eq("id", id);
+  if (error)
+    return { error: "The assessment could not be linked. Please try again." };
   revalidatePath("/admin", "layout");
   redirect(`/admin/assessments/${id}?saved=linked`);
 }
@@ -293,22 +449,49 @@ export async function startCarePlan(formData: FormData): Promise<Result> {
   const staff = await requirePermission("clients.edit");
   const id = String(formData.get("id") ?? "");
   const templateId = String(formData.get("template_id") ?? "");
-  if (!UUID.test(templateId)) return { error: "Choose the care plan template." };
+  if (!UUID.test(templateId))
+    return { error: "Choose the care plan template." };
   const [{ data: a }, { data: t }] = await Promise.all([
-    staff.supabase.from("care_assessments").select("id, status, client_id, sections, answers").eq("id", id).maybeSingle(),
-    staff.supabase.from("care_plan_templates").select("about_me, goals, visit_tasks, risks, medication_notes, review_months").eq("id", templateId).maybeSingle(),
+    staff.supabase
+      .from("care_assessments")
+      .select("id, status, client_id, sections, answers")
+      .eq("id", id)
+      .maybeSingle(),
+    staff.supabase
+      .from("care_plan_templates")
+      .select(
+        "about_me, goals, visit_tasks, risks, medication_notes, review_months",
+      )
+      .eq("id", templateId)
+      .maybeSingle(),
   ]);
-  if (!a || a.status !== "approved") return { error: "Approve the assessment first." };
+  if (!a || a.status !== "approved")
+    return { error: "Approve the assessment first." };
   if (!a.client_id) return { error: "Create or link the client record first." };
   if (!t) return { error: "That care plan template could not be found." };
-  const { data: existing } = await staff.supabase.from("care_plans").select("client_id").eq("client_id", a.client_id).maybeSingle();
+  const { data: existing } = await staff.supabase
+    .from("care_plans")
+    .select("client_id")
+    .eq("client_id", a.client_id)
+    .maybeSingle();
   if (existing && formData.get("replace") !== "on") {
-    return { error: "This client already has a care plan. Tick “Replace the current care plan” to overwrite it." };
+    return {
+      error:
+        "This client already has a care plan. Tick “Replace the current care plan” to overwrite it.",
+    };
   }
   const sections = toSections(a.sections);
-  const plan = buildCarePlan(t, sections, cleanAnswers(sections, a.answers), new Date().toISOString().slice(0, 10));
-  const { error } = await staff.supabase.from("care_plans").upsert({ client_id: a.client_id, ...plan, updated_by: staff.user.id });
-  if (error) return { error: "The care plan could not be saved. Please try again." };
+  const plan = buildCarePlan(
+    t,
+    sections,
+    cleanAnswers(sections, a.answers),
+    new Date().toISOString().slice(0, 10),
+  );
+  const { error } = await staff.supabase
+    .from("care_plans")
+    .upsert({ client_id: a.client_id, ...plan, updated_by: staff.user.id });
+  if (error)
+    return { error: "The care plan could not be saved. Please try again." };
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   redirect(`/admin/care-clients/${a.client_id}?saved=plan-started#care-plan`);

@@ -11,12 +11,18 @@ export default async function TemplatesPage() {
   const staff = await requirePermission("clients.view");
   const { data: templates } = await staff.supabase
     .from("assessment_templates")
-    .select("id, name, service, description, version, is_active, sections, updated_at")
+    .select(
+      "id, name, service, description, version, is_active, sections, updated_at",
+    )
     .eq("kind", "assessment")
     .order("name");
   const canEdit = staff.can("clients.edit");
   const byService = (Object.keys(SERVICES) as ServiceKey[])
-    .map((key) => ({ key, label: SERVICES[key], items: (templates ?? []).filter((t) => t.service === key) }))
+    .map((key) => ({
+      key,
+      label: SERVICES[key],
+      items: (templates ?? []).filter((t) => t.service === key),
+    }))
     .filter((g) => g.items.length || g.key !== "general");
 
   return (
@@ -25,7 +31,10 @@ export default async function TemplatesPage() {
         title="Assessment templates"
         intro="The forms nurses fill in at the home visit. Each service has its own; edit the questions any time."
         actions={
-          <Link href="/admin/assessments" className="text-sm font-semibold text-brand-700 hover:underline">
+          <Link
+            href="/admin/assessments"
+            className="text-sm font-semibold text-brand-700 hover:underline"
+          >
             ← Assessments
           </Link>
         }
@@ -37,20 +46,37 @@ export default async function TemplatesPage() {
               <ul className="divide-y divide-gray-100">
                 {g.items.map((t) => {
                   const sections = toSections(t.sections);
-                  const count = sections.reduce((n, s) => n + s.questions.length, 0);
+                  const count = sections.reduce(
+                    (n, s) => n + s.questions.length,
+                    0,
+                  );
                   return (
-                    <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <li
+                      key={t.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
                       <div>
-                        <Link href={`/admin/assessments/templates/${t.id}`} className="font-semibold text-brand-800 hover:underline">
+                        <Link
+                          href={`/admin/assessments/templates/${t.id}`}
+                          className="font-semibold text-brand-800 hover:underline"
+                        >
                           {t.name}
                         </Link>
-                        {!t.is_active && <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700">Not in use</span>}
+                        {!t.is_active && (
+                          <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                            Not in use
+                          </span>
+                        )}
                         <p className="text-sm text-muted">
-                          {sections.length} sections · {count} questions · version {t.version}
+                          {sections.length} sections · {count} questions ·
+                          version {t.version}
                           {t.description ? ` · ${t.description}` : ""}
                         </p>
                       </div>
-                      <Link href={`/admin/assessments/templates/${t.id}`} className="text-sm font-semibold text-brand-700 hover:underline">
+                      <Link
+                        href={`/admin/assessments/templates/${t.id}`}
+                        className="text-sm font-semibold text-brand-700 hover:underline"
+                      >
                         {canEdit ? "Edit" : "View"}
                       </Link>
                     </li>
@@ -65,11 +91,21 @@ export default async function TemplatesPage() {
 
         {canEdit && (
           <Card title="New template">
-            <ActionForm action={createTemplate} submitLabel="Create template" inline>
+            <ActionForm
+              action={createTemplate}
+              submitLabel="Create template"
+              inline
+            >
               <div className="grid gap-4 md:grid-cols-3">
                 <label className="text-sm font-medium text-brand-900">
                   Name
-                  <input name="name" required maxLength={120} placeholder="e.g. Dementia Care Assessment" className={adminInput} />
+                  <input
+                    name="name"
+                    required
+                    maxLength={120}
+                    placeholder="e.g. Dementia Care Assessment"
+                    className={adminInput}
+                  />
                 </label>
                 <label className="text-sm font-medium text-brand-900">
                   Service

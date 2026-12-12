@@ -13,6 +13,8 @@ insert into public.user_roles (user_id, role_key) values
   ('00000000-0000-0000-0000-0000000000a2', 'operations_manager'),
   ('00000000-0000-0000-0000-0000000000a3', 'worker'),
   ('00000000-0000-0000-0000-0000000000a4', 'content_editor');
+insert into public.worker_profiles (worker_id, does_assessments) values
+  ('00000000-0000-0000-0000-0000000000a1', true), ('00000000-0000-0000-0000-0000000000a3', true);
 update private.security_settings set require_staff_mfa = true;
 
 -- Starter templates exist for each service.

@@ -4322,6 +4322,7 @@ export type Database = {
       };
       worker_profiles: {
         Row: {
+          does_assessments: boolean;
           gender: string | null;
           home_area: string | null;
           home_lat: number | null;
@@ -4337,6 +4338,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          does_assessments?: boolean;
           gender?: string | null;
           home_area?: string | null;
           home_lat?: number | null;
@@ -4351,6 +4353,7 @@ export type Database = {
           worker_id: string;
         };
         Update: {
+          does_assessments?: boolean;
           gender?: string | null;
           home_area?: string | null;
           home_lat?: number | null;
@@ -4718,6 +4721,14 @@ export type Database = {
           options: string[];
           question: string;
           scenario: string;
+        }[];
+      };
+      list_assessors: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          full_name: string;
+          id: string;
+          is_active: boolean;
         }[];
       };
       list_care_workers: {

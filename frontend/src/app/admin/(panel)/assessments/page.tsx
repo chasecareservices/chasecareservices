@@ -13,13 +13,20 @@ const VIEWS = [
   { key: "all", label: "All", statuses: [] as string[] },
 ] as const;
 
-export default async function AssessmentsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function AssessmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ show?: string }>;
+}) {
   const { show } = await searchParams;
   const staff = await requireStaff();
-  if (!staff.can("clients.view") && !staff.can("care_ops.view")) redirect("/admin?denied=1");
+  if (!staff.can("clients.view") && !staff.can("care_ops.view"))
+    redirect("/admin?denied=1");
   const { data: rows } = await staff.supabase
     .from("care_assessments")
-    .select("id, person_name, template_name, status, visit_at, submitted_at, assessor:profiles!care_assessments_assessor_id_fkey(full_name)")
+    .select(
+      "id, person_name, template_name, status, visit_at, submitted_at, assessor:profiles!care_assessments_assessor_id_fkey(full_name)",
+    )
     .order("visit_at", { ascending: false, nullsFirst: true })
     .limit(300);
   const all = rows ?? [];
@@ -27,11 +34,25 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   const soon = new Date(Date.now() + 14 * 86400_000).toISOString().slice(0, 10);
   const today = new Date().toISOString().slice(0, 10);
   const { data: due } = staff.can("clients.view")
-    ? await staff.supabase.from("care_plans").select("review_date, client:care_clients!inner(id, full_name, is_active)").lte("review_date", soon).eq("client.is_active", true).order("review_date")
+    ? await staff.supabase
+        .from("care_plans")
+        .select(
+          "review_date, client:care_clients!inner(id, full_name, is_active)",
+        )
+        .lte("review_date", soon)
+        .eq("client.is_active", true)
+        .order("review_date")
     : { data: null };
-  const count = (statuses: readonly string[]) => (statuses.length ? all.filter((r) => statuses.includes(r.status)).length : all.length);
-  const view = VIEWS.find((v) => v.key === show) ?? (count(["submitted"]) ? VIEWS[0] : VIEWS[1]);
-  const list = view.statuses.length ? all.filter((r) => (view.statuses as readonly string[]).includes(r.status)) : all;
+  const count = (statuses: readonly string[]) =>
+    statuses.length
+      ? all.filter((r) => statuses.includes(r.status)).length
+      : all.length;
+  const view =
+    VIEWS.find((v) => v.key === show) ??
+    (count(["submitted"]) ? VIEWS[0] : VIEWS[1]);
+  const list = view.statuses.length
+    ? all.filter((r) => (view.statuses as readonly string[]).includes(r.status))
+    : all;
 
   return (
     <>
@@ -40,14 +61,23 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
         intro="Home visits by a nurse before care starts. The nurse fills in the form on her phone; you review and approve it here."
         actions={
           <>
-            <Link href="/admin/assessments/templates" className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
+            <Link
+              href="/admin/assessments/templates"
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50"
+            >
               Assessment forms
             </Link>
-            <Link href="/admin/assessments/care-plans" className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50">
+            <Link
+              href="/admin/assessments/care-plans"
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-brand-800 ring-2 ring-brand-800 hover:bg-brand-50"
+            >
               Care plan templates
             </Link>
             {staff.can("clients.edit") && (
-              <Link href="/admin/assessments/new" className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+              <Link
+                href="/admin/assessments/new"
+                className="inline-flex min-h-11 items-center rounded-full bg-brand-800 px-5 text-sm font-semibold text-white hover:bg-brand-700"
+              >
                 Book a visit
               </Link>
             )}
@@ -58,19 +88,39 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
         <Card title="Reassessment due" className="mb-6">
           <ul className="divide-y divide-gray-100 text-sm">
             {due.map((d) => {
-              const c = d.client as unknown as { id: string; full_name: string };
+              const c = d.client as unknown as {
+                id: string;
+                full_name: string;
+              };
               return (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <li
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
                   <span>
-                    <Link href={`/admin/care-clients/${c.id}`} className="font-semibold text-brand-800 underline">
+                    <Link
+                      href={`/admin/care-clients/${c.id}`}
+                      className="font-semibold text-brand-800 underline"
+                    >
                       {c.full_name}
                     </Link>{" "}
-                    <span className={d.review_date! < today ? "font-semibold text-red-800" : "text-muted"}>
-                      · care plan review {d.review_date! < today ? "overdue since" : "due"} {d.review_date}
+                    <span
+                      className={
+                        d.review_date! < today
+                          ? "font-semibold text-red-800"
+                          : "text-muted"
+                      }
+                    >
+                      · care plan review{" "}
+                      {d.review_date! < today ? "overdue since" : "due"}{" "}
+                      {d.review_date}
                     </span>
                   </span>
                   {staff.can("clients.edit") && (
-                    <Link href={`/admin/assessments/new?client=${c.id}`} className="font-semibold text-brand-700 underline">
+                    <Link
+                      href={`/admin/assessments/new?client=${c.id}`}
+                      className="font-semibold text-brand-700 underline"
+                    >
                       Book a reassessment
                     </Link>
                   )}
@@ -98,17 +148,28 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
         ) : (
           <ul className="divide-y divide-gray-100">
             {list.map((r) => {
-              const nurse = (r.assessor as unknown as { full_name: string } | null)?.full_name;
+              const nurse = (
+                r.assessor as unknown as { full_name: string } | null
+              )?.full_name;
               return (
                 <li key={r.id}>
-                  <Link href={`/admin/assessments/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-gray-50">
+                  <Link
+                    href={`/admin/assessments/${r.id}`}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-gray-50"
+                  >
                     <span>
-                      <span className="block font-semibold text-brand-900">{r.person_name}</span>
+                      <span className="block font-semibold text-brand-900">
+                        {r.person_name}
+                      </span>
                       <span className="block text-sm text-muted">
                         {r.template_name}
                         {nurse ? ` · ${nurse}` : ""}
-                        {r.visit_at ? ` · visit ${formatDateTime(r.visit_at)}` : ""}
-                        {r.submitted_at ? ` · sent ${formatDateTime(r.submitted_at)}` : ""}
+                        {r.visit_at
+                          ? ` · visit ${formatDateTime(r.visit_at)}`
+                          : ""}
+                        {r.submitted_at
+                          ? ` · sent ${formatDateTime(r.submitted_at)}`
+                          : ""}
                       </span>
                     </span>
                     <AssessmentStatusBadge status={r.status} />
